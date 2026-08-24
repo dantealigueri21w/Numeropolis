@@ -19,13 +19,14 @@ Compilación verificada con evidencia real. Nada de lo que sigue está inventado
 
 ### `./gradlew testDebugUnitTest`
 ```
-BUILD SUCCESSFUL — 89 tests, 0 fallos, 0 errores
+BUILD SUCCESSFUL — 91 tests, 0 fallos, 0 errores
 ```
 
 | Suite | Tests |
 |---|---|
 | NumeropolisRepositoryTest (Room en memoria) | 21 |
 | ContratoProblemasTest | 8 |
+| BarriosSinCrashTest (Compose + Robolectric) | 2 |
 | MotorMonedasTest | 12 |
 | MotorProgresoTest | 12 |
 | MotorGeometriaTest | 9 |
@@ -48,7 +49,7 @@ BUILD SUCCESSFUL
 |---|---|
 | Archivo | `app/build/outputs/apk/debug/app-debug.apk` |
 | Tamaño | ~24 MB |
-| SHA-256 | `53d1dd56adcf3945841e276a3587b74681a5ae9e09ece8fd3d8e52cd523441d7` |
+| SHA-256 | `485047ee8633b8d0510e529db0af769cd0b4cd03980e5443a76c870e7695b8a0` |
 | Firma | `apksigner` → válida, V2, `CN=Android Debug` (llave por defecto, sin datos personales) |
 | `applicationId` | `pe.appmobile.numeropolis` |
 | `versionName` / `versionCode` | `1.0.0` / `1` |
@@ -101,6 +102,18 @@ Dos técnicas, no las cinco de la sección 5 — la misma moderación que pide e
 
 ---
 
+## Cuarta pasada: crash real al entrar a El Mercado y El Almacén
+
+Reportado en un teléfono real: la app se cerraba sola apenas se entraba a El Mercado. La causa: `PantallaBarrio` (el envoltorio de los ocho barrios) hace scroll vertical desde la pasada de los cuatro bugs de la sección anterior — pero dos barrios dibujan su mecánica con `LazyVerticalGrid` (El Mercado, las monedas; El Almacén, las cajas) **dentro** de ese mismo contenedor. Compose no permite anidar un componente perezoso (Lazy) dentro de otro que ya hace scroll en el mismo eje: revienta con `IllegalStateException` en cuanto mide la pantalla, antes de que el niño toque nada.
+
+Esta regla ya se había descubierto una vez en esta misma pasada de arreglos — la grilla de avatares del primer arranque tenía el mismo problema y se resolvió cambiando `LazyVerticalGrid` por filas armadas a mano (`chunked`). Pero ese arreglo no se revisó contra las demás pantallas que comparten el mismo envoltorio, y dos se quedaron con el patrón que ya sabíamos que rompía.
+
+**Se agregó `BarriosSinCrashTest`**, la primera prueba de interfaz real del proyecto (Compose + Robolectric, corre con `./gradlew testDebugUnitTest`, sin emulador). Renderiza El Mercado y El Almacén tal como los ve el niño. Antes de tocar el código de las pantallas, la prueba falló con el `IllegalStateException` exacto — se verificó en rojo antes de arreglar nada. El arreglo fue el mismo que ya se sabía que funcionaba: reemplazar `LazyVerticalGrid` por filas `chunked` en ambas pantallas (10 monedas y hasta 42 cajas — ninguna necesitaba carga perezosa). Vuelve a estar en verde.
+
+Se revisaron las seis pantallas de barrio restantes: ninguna usa un componente Lazy, así que no comparten este riesgo.
+
+---
+
 ## Qué sigue simplificado — dicho, no escondido
 
 **El arte ya está integrado.** Las 59 ilustraciones viajan dentro del APK: las 8 poses del personaje guía, los 8 escenarios de barrio, los 8 iconos, las 10 insignias, los 15 vecinos, los 8 avatares, la portada y el icono del lanzador. Lo que sigue dibujándose con Compose Canvas es solo lo que depende de datos vivos —la silueta de progreso de la ciudad, la ruleta con sus sectores reales, las barras del boletín, la cuadrícula de ladrillos—, tal como pide la sección 4: nunca una imagen fija donde deba haber un dato real.
@@ -109,7 +122,7 @@ Dos técnicas, no las cinco de la sección 5 — la misma moderación que pide e
 
 **Los ajustes no sobreviven al cierre.** Sonido y vibración se guardan en memoria, no en disco. Vuelven a su valor inicial al reabrir la app.
 
-**Sin tests de interfaz.** Los 89 tests cubren dominio, repositorio y el contrato de datos, pero no hay pruebas instrumentadas que recorran las pantallas. El contrato cubre la clase de fallo que causó los cuatro bugs, pero una prueba de interfaz real sería más fuerte.
+**Tests de interfaz solo en dos pantallas.** `BarriosSinCrashTest` cubre El Mercado y El Almacén (donde hubo un crash real). Las otras seis pantallas de barrio no tienen su propia prueba de interfaz — se revisaron a mano y no comparten el patrón que causó el bug, pero no están cubiertas por una prueba automática.
 
 **Selección de avatar por debajo de 120 dp.** Los ocho círculos del primer arranque, en filas de cuatro, quedan por debajo del objetivo táctil grande en pantallas angostas (siguen por encima del mínimo de 48 dp). Es una pantalla de configuración única, no la mecánica repetida del juego.
 
@@ -134,7 +147,7 @@ Nada de esto afecta la regla central: **las ocho mecánicas son reales**. En nin
 **Técnica**
 - [x] Versiones fijas y verificadas
 - [x] `domain/` se prueba sin UI · Room real · sin SQL en Composables
-- [x] 89 tests, todos pasan
+- [x] 91 tests, todos pasan
 - [x] Sin permiso `INTERNET`, funciona en modo avión
 - [x] Objetivos táctiles de 120 dp en la mecánica de juego
 - [x] Todas las pantallas hacen scroll

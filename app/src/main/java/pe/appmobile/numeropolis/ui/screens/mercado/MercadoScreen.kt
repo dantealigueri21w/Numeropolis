@@ -2,11 +2,9 @@ package pe.appmobile.numeropolis.ui.screens.mercado
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -86,26 +84,31 @@ private fun ConstructorDeVuelto(problema: ProblemaEntity, onEnviar: (Boolean) ->
             modifier = Modifier.padding(vertical = 12.dp)
         )
 
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(4),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(MotorMonedas.DENOMINACIONES_CENTIMOS) { denominacion ->
-                Surface(
-                    onClick = { monedasElegidas = monedasElegidas + denominacion },
-                    shape = CircleShape,
-                    color = AmarilloArena,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics { contentDescription = "Agregar moneda de ${formatoSoles(denominacion)}" }
-                ) {
-                    Text(
-                        formatoSoles(denominacion),
-                        modifier = Modifier.padding(16.dp),
-                        color = AzulProfundo,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+        // Grilla no perezosa: PantallaBarrio ya hace scroll vertical, y anidar
+        // un LazyVerticalGrid dentro de otro contenedor con scroll en el mismo
+        // eje revienta la app apenas se mide la pantalla (10 monedas fijas,
+        // no hace falta lazy loading para eso).
+        MotorMonedas.DENOMINACIONES_CENTIMOS.chunked(4).forEach { fila ->
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                fila.forEach { denominacion ->
+                    Surface(
+                        onClick = { monedasElegidas = monedasElegidas + denominacion },
+                        shape = CircleShape,
+                        color = AmarilloArena,
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { contentDescription = "Agregar moneda de ${formatoSoles(denominacion)}" }
+                    ) {
+                        Text(
+                            formatoSoles(denominacion),
+                            modifier = Modifier.padding(16.dp),
+                            color = AzulProfundo,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
                 }
             }
         }

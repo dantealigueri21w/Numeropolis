@@ -4,9 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -80,22 +77,25 @@ private fun ConstructorDeReparto(problema: ProblemaEntity, onEnviar: (Boolean) -
 
         Text("Cajas por repartir: ${total - totalAsignado}", style = MaterialTheme.typography.bodyLarge, color = AzulProfundo)
 
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(6),
-            modifier = Modifier.padding(vertical = 12.dp)
-        ) {
-            items(total - totalAsignado) {
-                Surface(
-                    onClick = {
-                        val nuevas = cajasAsignadas.copyOf()
-                        nuevas[siguienteCamion] = nuevas[siguienteCamion] + 1
-                        cajasAsignadas = nuevas
-                        siguienteCamion = (siguienteCamion + 1) % grupos
-                    },
-                    color = NaranjaTerracota,
-                    modifier = Modifier.padding(4.dp).semantics { contentDescription = "Caja: enviar al camión ${siguienteCamion + 1}" }
-                ) {
-                    Text("📦", modifier = Modifier.padding(8.dp))
+        // Grilla no perezosa: PantallaBarrio ya hace scroll vertical, y anidar
+        // un LazyVerticalGrid dentro de otro contenedor con scroll en el mismo
+        // eje revienta la app apenas se mide la pantalla. Máximo 42 cajas en
+        // el contenido sembrado, un rango chunked no necesita lazy loading.
+        (0 until (total - totalAsignado)).chunked(6).forEach { fila ->
+            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                fila.forEach { _ ->
+                    Surface(
+                        onClick = {
+                            val nuevas = cajasAsignadas.copyOf()
+                            nuevas[siguienteCamion] = nuevas[siguienteCamion] + 1
+                            cajasAsignadas = nuevas
+                            siguienteCamion = (siguienteCamion + 1) % grupos
+                        },
+                        color = NaranjaTerracota,
+                        modifier = Modifier.padding(4.dp).semantics { contentDescription = "Caja: enviar al camión ${siguienteCamion + 1}" }
+                    ) {
+                        Text("📦", modifier = Modifier.padding(8.dp))
+                    }
                 }
             }
         }
