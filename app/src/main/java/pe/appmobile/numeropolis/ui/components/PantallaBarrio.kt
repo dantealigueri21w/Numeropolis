@@ -145,14 +145,17 @@ fun PantallaBarrio(
                 contenidoInteractivo(problemaActual) { correcto ->
                     ultimaFueCorrecta = correcto
                     if (!correcto) usoPistaEnEsteProblema = true
-                    fraseActual = if (correcto) FrasesKilo.celebraciones.random() else FrasesKilo.pistasError.random()
-                    haptica.performHapticFeedback(
-                        if (correcto) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove
-                    )
-                    mostrarFeedback = true
 
                     if (correcto) {
+                        // Hit-stop: una pausa breve justo al acertar, antes de revelar
+                        // la recompensa. Da sensación de peso al logro — sin esto, el
+                        // acierto y el festejo se sienten como el mismo instante plano.
                         alcance.launch {
+                            haptica.performHapticFeedback(HapticFeedbackType.LongPress)
+                            kotlinx.coroutines.delay(110)
+                            fraseActual = FrasesKilo.celebraciones.random()
+                            mostrarFeedback = true
+
                             val ganadas = onRegistrarIntento(
                                 problemaActual,
                                 !usoPistaEnEsteProblema,
@@ -161,6 +164,13 @@ fun PantallaBarrio(
                             insigniasNuevas = ganadas.toList()
                             ganadas.forEach { onInsigniaGanada(it) }
                         }
+                    } else {
+                        // Al fallar, la explicación llega de inmediato: la sección 10
+                        // pide pista y posibilidad de reintentar sin castigo, no un
+                        // suspenso antes de decir qué pasó.
+                        fraseActual = FrasesKilo.pistasError.random()
+                        haptica.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        mostrarFeedback = true
                     }
                 }
             }

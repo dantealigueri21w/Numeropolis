@@ -48,7 +48,7 @@ BUILD SUCCESSFUL
 |---|---|
 | Archivo | `app/build/outputs/apk/debug/app-debug.apk` |
 | Tamaño | ~24 MB |
-| SHA-256 | `982d548fa862396d7c799afbb37bc6406a29c928713819ca2c6d663bd3c95cf6` |
+| SHA-256 | `53d1dd56adcf3945841e276a3587b74681a5ae9e09ece8fd3d8e52cd523441d7` |
 | Firma | `apksigner` → válida, V2, `CN=Android Debug` (llave por defecto, sin datos personales) |
 | `applicationId` | `pe.appmobile.numeropolis` |
 | `versionName` / `versionCode` | `1.0.0` / `1` |
@@ -87,6 +87,17 @@ Ahora existe `ContratoProblemasTest`, que recorre los 48 retos y verifica que ca
 - **La Feria, reconstruida**: el niño predice y la ruleta gira de verdad las veces que diga el reto, con resultados aleatorios reales que se cuentan en vivo. Se añadió "Van iguales" como tercera opción.
 - **El mapa de la ciudad**: ahora dibuja una casa por barrio que gana tejado y color según el progreso guardado, en vez de ser una rejilla de tarjetas.
 - **`database/schema.sql`, `database/sample_data.sql` y `README.md`**, que la sección 14.1 exige y no existían.
+
+---
+
+## Tercera pasada: sensación de juego ("juice")
+
+Tras integrar el arte, el juego funcionaba bien pero el acierto y la recompensa se sentían como el mismo instante plano: tocar bien y ver la insignia pasaba en el mismo frame. Se agregaron dos técnicas concretas, no una animación genérica:
+
+- **Hit-stop.** Al acertar, hay una pausa de 110 ms (con vibración) antes de mostrar la frase de Kilo y la insignia. Da sensación de peso al logro — antes, el veredicto y el festejo llegaban simultáneos. Al fallar no hay pausa: la explicación sigue llegando de inmediato, como pide la sección 10.
+- **Squash & stretch.** El ícono de una insignia nueva ya no aparece en su tamaño final: entra con un rebote (`scale` animado con overshoot, `spring` con `DampingRatioMediumBouncy`) que simula un aterrizaje.
+
+Dos técnicas, no las cinco de la sección 5 — la misma moderación que pide el prompt maestro: que el niño entienda qué pasó, no impresionar con efectos.
 
 ---
 

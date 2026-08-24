@@ -1,6 +1,9 @@
 package pe.appmobile.numeropolis.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -14,9 +17,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -83,6 +90,21 @@ fun RespuestaFeedback(
 @Composable
 private fun AvisoInsignia(insignia: Insignia) {
     val definicion = SemillaInsignias.insignias.firstOrNull { it.id == insignia.id } ?: return
+
+    // Squash & stretch: la insignia "aterriza" con un rebote breve en vez de
+    // aparecer ya en su tamaño final. Sección 5 del prompt maestro — da peso
+    // al logro sin necesitar una animación larga.
+    val escala = remember(insignia.id) { Animatable(0f) }
+    LaunchedEffect(insignia.id) {
+        escala.animateTo(
+            targetValue = 1f,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessLow
+            )
+        )
+    }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -98,7 +120,12 @@ private fun AvisoInsignia(insignia: Insignia) {
         androidx.compose.foundation.Image(
             painter = androidx.compose.ui.res.painterResource(Arte.insignia(insignia.id)),
             contentDescription = null,
-            modifier = Modifier.size(64.dp)
+            modifier = Modifier
+                .size(64.dp)
+                .graphicsLayer {
+                    scaleX = escala.value
+                    scaleY = escala.value
+                }
         )
         Column(modifier = Modifier.padding(start = 12.dp)) {
             Text(
