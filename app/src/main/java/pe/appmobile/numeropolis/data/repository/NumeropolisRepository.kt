@@ -131,11 +131,12 @@ class NumeropolisRepository(private val db: AppDatabase) {
         SemillaBarrios.barrios.firstOrNull { it.id == barrioId }?.nombre ?: barrioId
 
     private suspend fun evaluarInsignias(): Set<Insignia> {
-        val historialAciertos = db.intentoDao().obtenerHistorialOrdenado()
         val historialPistas = db.intentoDao().obtenerPistasOrdenado()
-
-        val pagosExactosSeguidos = historialAciertos.takeWhile { it }.size
         val sinPistaSeguidos = historialPistas.takeWhile { !it }.size
+
+        // "Vuelto Exacto" es del Mercado: se cuenta la racha de ese barrio, no la global.
+        val pagosExactosSeguidos = db.intentoDao().obtenerHistorialDeBarrio("mercado").takeWhile { it }.size
+
         val barriosCompletados = db.barrioDao().obtenerTodos()
             .filter { it.estado == EstadoBarrio.COMPLETADO.name || it.estado == EstadoBarrio.DOMINADO.name }
             .map { it.id }.toSet()
@@ -144,7 +145,9 @@ class NumeropolisRepository(private val db: AppDatabase) {
             barriosCompletados = barriosCompletados,
             problemasResueltosTotal = db.intentoDao().contarTotal(),
             pagosExactosSeguidos = pagosExactosSeguidos,
-            problemasSinPistaSeguidos = sinPistaSeguidos
+            problemasSinPistaSeguidos = sinPistaSeguidos,
+            prediccionesAcertadasFeria = db.intentoDao().contarAciertosDeBarrio("feria"),
+            graficosPublicadosRadio = db.intentoDao().contarAciertosDeBarrio("radio")
         )
 
         val ganadas = MotorProgreso.calcularInsigniasGanadas(estado)
@@ -176,11 +179,23 @@ class NumeropolisRepository(private val db: AppDatabase) {
             .map { DatoBarrio(it.id, it.problemasResueltos, it.aciertosPrimerIntento) }
     }
 
-    suspend fun registrarPublicacionGrafico() {
-        val actual = db.datoCiudadDao().obtener() ?: DatoCiudadEntity()
-        db.datoCiudadDao().actualizar(actual)
-        evaluarInsignias()
+    /**
+     * Repaso real: los retos que el niño falló alguna vez, agrupados por barrio
+     * para que se practiquen con la misma mecánica donde se fallaron.
+     * No es una lista de ejemplo ni un diagnóstico sobre el niño.
+     */
+    suspend fun obtenerResumenDeRepaso(): List<Pair<String, Int>> {
+        return db.problemaDao().obtenerParaRepaso(maximo = 100)
+            .groupBy { it.barrioId }
+            .map { (barrioId, problemas) -> barrioId to problemas.size }
+            .sortedByDescending { it.second }
     }
+
+    suspend fun obtenerRepasoDeBarrio(barrioId: String): List<ProblemaEntity> =
+        db.problemaDao().obtenerRepasoDeBarrio(barrioId)
+
+    fun nombreDeBarrio(barrioId: String): String =
+        SemillaBarrios.barrios.firstOrNull { it.id == barrioId }?.nombre ?: barrioId
 
     // ---------- Racha ----------
 

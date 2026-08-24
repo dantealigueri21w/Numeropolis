@@ -97,24 +97,33 @@ object SemillaProblemas {
             parametros = p("h" to "22", "m" to "15", "minutos" to "100"), respuesta = p("h" to "23", "m" to "55")),
 
         // ---------- FERIA: probabilidad ----------
+        // Esquema único para los seis: dos opciones con su cantidad de espacios,
+        // y cuántos giros reales se harán en el experimento. La respuesta siempre
+        // es opcionA, opcionB o "empate" — las tres se pueden tocar en pantalla.
         ProblemaEntity(barrioId = "feria", dificultad = "FACIL",
-            enunciado = "La ruleta tiene 4 espacios rojos y 2 azules. ¿Qué color es más probable que salga?",
-            parametros = p("opcionA" to "rojo", "cantidadA" to "4", "opcionB" to "azul", "cantidadB" to "2"), respuesta = p("resultado" to "rojo")),
+            enunciado = "La ruleta tiene 4 espacios rojos y 2 azules. ¿Qué color crees que saldrá más veces?",
+            parametros = p("opcionA" to "rojo", "cantidadA" to "4", "opcionB" to "azul", "cantidadB" to "2", "giros" to "10"),
+            respuesta = p("resultado" to "rojo")),
         ProblemaEntity(barrioId = "feria", dificultad = "FACIL",
-            enunciado = "La ruleta tiene 3 espacios verdes y 3 amarillos. ¿Son igual de probables?",
-            parametros = p("opcionA" to "verde", "cantidadA" to "3", "opcionB" to "amarillo", "cantidadB" to "3"), respuesta = p("resultado" to "empate")),
+            enunciado = "La ruleta tiene 3 espacios verdes y 3 amarillos. ¿Cuál saldrá más veces?",
+            parametros = p("opcionA" to "verde", "cantidadA" to "3", "opcionB" to "amarillo", "cantidadB" to "3", "giros" to "10"),
+            respuesta = p("resultado" to "empate")),
         ProblemaEntity(barrioId = "feria", dificultad = "MEDIO",
-            enunciado = "5 espacios tienen fruta y 1 espacio tiene premio doble. ¿Qué es más probable que salga?",
-            parametros = p("opcionA" to "fruta", "cantidadA" to "5", "opcionB" to "premio", "cantidadB" to "1"), respuesta = p("resultado" to "fruta")),
+            enunciado = "5 espacios tienen fruta y 1 tiene premio doble. ¿Qué saldrá más veces?",
+            parametros = p("opcionA" to "fruta", "cantidadA" to "5", "opcionB" to "premio", "cantidadB" to "1", "giros" to "12"),
+            respuesta = p("resultado" to "fruta")),
         ProblemaEntity(barrioId = "feria", dificultad = "MEDIO",
-            enunciado = "En 5 giros salió rojo 3 veces. ¿Qué fracción de los giros fue rojo?",
-            parametros = p("favorables" to "3", "total" to "5"), respuesta = p("resultado" to "0.6")),
+            enunciado = "Hay 2 espacios de estrella y 6 de luna. ¿Cuál saldrá más veces?",
+            parametros = p("opcionA" to "estrella", "cantidadA" to "2", "opcionB" to "luna", "cantidadB" to "6", "giros" to "12"),
+            respuesta = p("resultado" to "luna")),
         ProblemaEntity(barrioId = "feria", dificultad = "DIFICIL",
-            enunciado = "La ruleta tiene 8 espacios en total y 2 son premio. ¿Cuál es la probabilidad de ganar premio?",
-            parametros = p("favorables" to "2", "total" to "8"), respuesta = p("resultado" to "0.25")),
+            enunciado = "La ruleta tiene 7 espacios de maíz y 5 de papa. Están parecidos, pero ¿cuál saldrá más?",
+            parametros = p("opcionA" to "maiz", "cantidadA" to "7", "opcionB" to "papa", "cantidadB" to "5", "giros" to "16"),
+            respuesta = p("resultado" to "maiz")),
         ProblemaEntity(barrioId = "feria", dificultad = "DIFICIL",
-            enunciado = "El historial de la ruleta fue: rojo, azul, rojo, rojo, azul, rojo. ¿Qué color salió más veces?",
-            parametros = p("historial" to "rojo,azul,rojo,rojo,azul,rojo"), respuesta = p("resultado" to "rojo")),
+            enunciado = "6 espacios de sol y 6 de luna. Gira y fíjate: ¿alguno saldrá más veces a la larga?",
+            parametros = p("opcionA" to "sol", "cantidadA" to "6", "opcionB" to "luna", "cantidadB" to "6", "giros" to "16"),
+            respuesta = p("resultado" to "empate")),
 
         // ---------- ALMACÉN: agrupar / repartir ----------
         ProblemaEntity(barrioId = "almacen", dificultad = "FACIL",
@@ -156,24 +165,28 @@ object SemillaProblemas {
             enunciado = "El patrón va bajando: 50, 44, 38... ¿Qué número sigue?",
             parametros = p("secuencia" to "50,44,38"), respuesta = p("resultado" to "32")),
 
-        // ---------- RADIO: calentamiento con datos de práctica ----------
+        // ---------- RADIO MUNICIPAL: el boletín con datos reales ----------
+        // Aquí no hay números escritos a mano: cada reto se resuelve contra lo que
+        // el niño hizo de verdad en los otros barrios, leído de Room en el momento.
+        // El parámetro "tipo" le dice a la pantalla qué dato tiene que reconstruir,
+        // y "posicion" cuál de los barrios con progreso le toca a este reto.
         ProblemaEntity(barrioId = "radio", dificultad = "FACIL",
-            enunciado = "Resolviste 3 retos en el Mercado y 5 en la Panadería. ¿Cuántos retos resolviste en total?",
-            parametros = p("a" to "3", "b" to "5"), respuesta = p("resultado" to "8")),
+            enunciado = "Para el boletín: ¿cuántos retos resolviste en este barrio? Sube la barra hasta el número correcto.",
+            parametros = p("tipo" to "barra", "posicion" to "0"), respuesta = p("tipo" to "barra")),
         ProblemaEntity(barrioId = "radio", dificultad = "FACIL",
-            enunciado = "De 10 retos, acertaste 8 al primer intento. ¿Qué fracción del total acertaste?",
-            parametros = p("aciertos" to "8", "total" to "10"), respuesta = p("resultado" to "0.8")),
+            enunciado = "Ahora la barra del segundo barrio. ¿Cuántos retos llevas ahí?",
+            parametros = p("tipo" to "barra", "posicion" to "1"), respuesta = p("tipo" to "barra")),
         ProblemaEntity(barrioId = "radio", dificultad = "MEDIO",
-            enunciado = "El Mercado tiene 4 retos resueltos y la Obra tiene 7. ¿Cuál barrio tiene más progreso?",
-            parametros = p("barrioA" to "mercado", "valorA" to "4", "barrioB" to "obra", "valorB" to "7"), respuesta = p("resultado" to "obra")),
+            enunciado = "Sigue el tercer barrio del boletín. Reconstruye su barra.",
+            parametros = p("tipo" to "barra", "posicion" to "2"), respuesta = p("tipo" to "barra")),
         ProblemaEntity(barrioId = "radio", dificultad = "MEDIO",
-            enunciado = "Acertaste 6 de 10 retos al primer intento. ¿Qué proporción es esa?",
-            parametros = p("aciertos" to "6", "total" to "10"), respuesta = p("resultado" to "0.6")),
+            enunciado = "Y el cuarto barrio. ¿Cuántos retos resolviste ahí?",
+            parametros = p("tipo" to "barra", "posicion" to "3"), respuesta = p("tipo" to "barra")),
         ProblemaEntity(barrioId = "radio", dificultad = "DIFICIL",
-            enunciado = "Cuatro barrios tienen 3, 5, 2 y 6 retos resueltos. ¿Cuántos retos resolviste en total?",
-            parametros = p("a" to "3", "b" to "5", "c" to "2", "d" to "6"), respuesta = p("resultado" to "16")),
+            enunciado = "Titular del boletín: sumando toda la ciudad, ¿cuántos retos llevas resueltos en total?",
+            parametros = p("tipo" to "total", "posicion" to "0"), respuesta = p("tipo" to "total")),
         ProblemaEntity(barrioId = "radio", dificultad = "DIFICIL",
-            enunciado = "Resolviste 15 retos y acertaste 12 al primer intento. ¿Qué proporción acertaste?",
-            parametros = p("aciertos" to "12", "total" to "15"), respuesta = p("resultado" to "0.8"))
+            enunciado = "Última cifra: ¿cuántos de todos esos retos acertaste al primer intento?",
+            parametros = p("tipo" to "aciertos", "posicion" to "0"), respuesta = p("tipo" to "aciertos"))
     )
 }

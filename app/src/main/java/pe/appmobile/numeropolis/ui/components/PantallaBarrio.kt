@@ -1,13 +1,20 @@
 package pe.appmobile.numeropolis.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -19,21 +26,29 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import pe.appmobile.numeropolis.data.local.entity.ProblemaEntity
+import pe.appmobile.numeropolis.data.seed.FrasesKilo
 import pe.appmobile.numeropolis.domain.model.Insignia
 import pe.appmobile.numeropolis.ui.theme.AzulProfundo
 import pe.appmobile.numeropolis.ui.theme.CremaFondo
 import pe.appmobile.numeropolis.ui.theme.VerdeAzulado
 
 /**
- * Envoltorio común de los 8 barrios: avanza problema por problema, registra
- * cada intento de verdad en Room, y muestra la retroalimentación con pista
- * antes de dejar reintentar. Cada barrio solo aporta su propia manipulación.
+ * Envoltorio común de los ocho barrios: avanza reto por reto, registra cada
+ * acierto de verdad en Room, y muestra la respuesta con explicación antes de
+ * dejar reintentar. Cada barrio solo aporta su propia manipulación.
+ *
+ * Toda la pantalla hace scroll: con objetivos táctiles de 120 dp, en un
+ * teléfono chico el botón de acción quedaba fuera de la pantalla y el reto
+ * era imposible de terminar.
  */
 @Composable
 fun PantallaBarrio(
@@ -51,46 +66,81 @@ fun PantallaBarrio(
     var ultimaFueCorrecta by remember { mutableStateOf(false) }
     var usoPistaEnEsteProblema by remember { mutableStateOf(false) }
     var terminado by remember { mutableStateOf(false) }
+    var fraseActual by remember { mutableStateOf("") }
+    var insigniasNuevas by remember { mutableStateOf<List<Insignia>>(emptyList()) }
+
     val alcance = rememberCoroutineScope()
+    val haptica = LocalHapticFeedback.current
+    val scroll = rememberScrollState()
 
     if (terminado || problemas.isEmpty()) {
-        Column(
-            modifier = Modifier.fillMaxSize().background(CremaFondo).padding(24.dp),
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text("¡Terminaste $nombreBarrio por ahora!", style = MaterialTheme.typography.headlineMedium, color = AzulProfundo)
-            BotonGrande(texto = "Volver al mapa", onClick = onVolver, modifier = Modifier.fillMaxWidth().padding(top = 16.dp))
-        }
+        BarrioTerminado(nombreBarrio, onVolver)
         return
     }
 
     val problemaActual = problemas[indice]
+    val avance by animateFloatAsState(
+        targetValue = indice.toFloat() / problemas.size,
+        animationSpec = tween(400),
+        label = "avance"
+    )
 
-    Column(modifier = Modifier.fillMaxSize().background(CremaFondo)) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            IconButton(onClick = onVolver, modifier = Modifier.semantics { contentDescription = "Volver al mapa de la ciudad" }) {
-                Icon(Icons.Default.ArrowBack, contentDescription = null, tint = AzulProfundo)
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(CremaFondo)
+            .verticalScroll(scroll)
+            .padding(bottom = 32.dp)
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = onVolver,
+                    modifier = Modifier.semantics { contentDescription = "Volver al mapa de la ciudad" }
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = AzulProfundo)
+                }
+                Text(nombreBarrio, style = MaterialTheme.typography.headlineMedium, color = AzulProfundo)
             }
-            Text(nombreBarrio, style = MaterialTheme.typography.headlineMedium, color = AzulProfundo)
+            Text(
+                "Reto ${indice + 1} de ${problemas.size}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = AzulProfundo,
+                modifier = Modifier.semantics {
+                    contentDescription = "Vas por el reto ${indice + 1} de ${problemas.size}"
+                }
+            )
             LinearProgressIndicator(
-                progress = { (indice.toFloat()) / problemas.size },
+                progress = { avance },
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 color = VerdeAzulado
             )
         }
 
-        BurbujaKilo(mensaje = problemaActual.enunciado, modifier = Modifier.padding(horizontal = 16.dp))
+        BurbujaKilo(
+            mensaje = problemaActual.enunciado,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+        )
 
-        Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             if (!mostrarFeedback) {
                 contenidoInteractivo(problemaActual) { correcto ->
                     ultimaFueCorrecta = correcto
                     if (!correcto) usoPistaEnEsteProblema = true
+                    fraseActual = if (correcto) FrasesKilo.celebraciones.random() else FrasesKilo.pistasError.random()
+                    haptica.performHapticFeedback(
+                        if (correcto) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove
+                    )
                     mostrarFeedback = true
 
                     if (correcto) {
                         alcance.launch {
-                            val ganadas = onRegistrarIntento(problemaActual, !usoPistaEnEsteProblema, usoPistaEnEsteProblema)
+                            val ganadas = onRegistrarIntento(
+                                problemaActual,
+                                !usoPistaEnEsteProblema,
+                                usoPistaEnEsteProblema
+                            )
+                            insigniasNuevas = ganadas.toList()
                             ganadas.forEach { onInsigniaGanada(it) }
                         }
                     }
@@ -100,15 +150,45 @@ fun PantallaBarrio(
             RespuestaFeedback(
                 visible = mostrarFeedback,
                 esCorrecta = ultimaFueCorrecta,
-                fraseKilo = if (ultimaFueCorrecta) "¡Eso es! El barrio ya respira distinto." else "Casi. Fíjate bien antes de volver a intentar.",
-                explicacionEducativa = if (ultimaFueCorrecta) fraseExplicacionCorrecta(problemaActual) else fraseExplicacionError(problemaActual),
+                fraseKilo = fraseActual,
+                explicacionEducativa = if (ultimaFueCorrecta) {
+                    fraseExplicacionCorrecta(problemaActual)
+                } else {
+                    fraseExplicacionError(problemaActual)
+                },
+                insigniasGanadas = insigniasNuevas,
                 onContinuar = {
                     mostrarFeedback = false
                     usoPistaEnEsteProblema = false
+                    insigniasNuevas = emptyList()
                     if (indice + 1 < problemas.size) indice++ else terminado = true
                 },
-                onReintentar = { mostrarFeedback = false }
+                onReintentar = {
+                    mostrarFeedback = false
+                    insigniasNuevas = emptyList()
+                }
             )
         }
+    }
+}
+
+@Composable
+private fun BarrioTerminado(nombreBarrio: String, onVolver: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(CremaFondo)
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Spacer(modifier = Modifier.height(48.dp))
+        BurbujaKilo(mensaje = "¡$nombreBarrio ya respira distinto! Mira el mapa, se nota.")
+        Text(
+            "Terminaste todos los retos de aquí por ahora.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = AzulProfundo
+        )
+        BotonGrande(texto = "Volver al mapa", onClick = onVolver, modifier = Modifier.fillMaxWidth())
     }
 }

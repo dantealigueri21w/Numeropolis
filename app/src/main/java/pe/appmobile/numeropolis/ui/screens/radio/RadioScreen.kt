@@ -1,16 +1,15 @@
 package pe.appmobile.numeropolis.ui.screens.radio
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -21,121 +20,160 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
+import pe.appmobile.numeropolis.data.local.CodecParametros.decodificar
+import pe.appmobile.numeropolis.data.local.CodecParametros.int
+import pe.appmobile.numeropolis.data.local.CodecParametros.texto
+import pe.appmobile.numeropolis.data.local.entity.ProblemaEntity
+import pe.appmobile.numeropolis.domain.engine.MotorEstadistica
 import pe.appmobile.numeropolis.domain.model.DatoBarrio
+import pe.appmobile.numeropolis.domain.model.Insignia
 import pe.appmobile.numeropolis.ui.components.BotonGrande
-import pe.appmobile.numeropolis.ui.components.BurbujaKilo
+import pe.appmobile.numeropolis.ui.components.PantallaBarrio
 import pe.appmobile.numeropolis.ui.theme.AzulProfundo
-import pe.appmobile.numeropolis.ui.theme.CremaFondo
 import pe.appmobile.numeropolis.ui.theme.NaranjaTerracota
 import pe.appmobile.numeropolis.ui.theme.VerdeAzulado
 
 /**
- * La Radio no inventa preguntas: lee de Room cuántos retos resolvió el niño
- * en cada barrio y le pide reconstruir esa barra con un contador, comparando
- * contra el dato real. Publicar solo se habilita cuando el gráfico coincide.
+ * El boletín de la ciudad. Ningún número está escrito a mano: cada reto se
+ * valida contra lo que el niño hizo de verdad en los otros barrios, leído de
+ * Room al abrir la pantalla. Reconstruye cada cifra con un contador y la barra
+ * se pinta en vivo — cuando coincide con el dato real, se pone verde.
  */
 @Composable
 fun RadioScreen(
+    problemas: List<ProblemaEntity>,
     obtenerDatos: suspend () -> List<DatoBarrio>,
-    onPublicar: suspend () -> Unit,
-    onVolver: () -> Unit
+    onRegistrarIntento: suspend (ProblemaEntity, Boolean, Boolean) -> Set<Insignia>,
+    onVolver: () -> Unit,
+    onInsigniaGanada: (Insignia) -> Unit
 ) {
-    var datosReales by remember { mutableStateOf<List<DatoBarrio>?>(null) }
-    var barrasConstruidas by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
-    var publicado by remember { mutableStateOf(false) }
-    val alcance = rememberCoroutineScope()
+    var datos by remember { mutableStateOf<List<DatoBarrio>?>(null) }
+    LaunchedEffect(Unit) { datos = obtenerDatos() }
 
-    LaunchedEffect(Unit) {
-        val datos = obtenerDatos()
-        datosReales = datos
-        barrasConstruidas = datos.associate { it.barrioId to 0 }
+    val instantanea = datos
+    if (instantanea == null) {
+        Column(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
+            Text("Reuniendo los datos de la ciudad…", color = AzulProfundo)
+        }
+        return
     }
 
-    val datos = datosReales
+    // Solo los barrios donde el niño ya hizo algo: reconstruir un cero no enseña nada.
+    val conProgreso = instantanea.filter { it.problemasResueltos > 0 }
 
-    Column(modifier = Modifier.fillMaxSize().background(CremaFondo)) {
-        IconButton(onClick = onVolver, modifier = Modifier.padding(16.dp).semantics { contentDescription = "Volver al mapa" }) {
-            Icon(Icons.Default.ArrowBack, contentDescription = null, tint = AzulProfundo)
-        }
-        Text("La Radio Municipal", style = MaterialTheme.typography.headlineMedium, color = AzulProfundo, modifier = Modifier.padding(horizontal = 16.dp))
-
-        if (datos == null) {
-            Text("Reuniendo los datos de la ciudad...", modifier = Modifier.padding(16.dp), color = AzulProfundo)
-            return@Column
-        }
-        if (datos.all { it.problemasResueltos == 0 }) {
-            BurbujaKilo(
-                mensaje = "Todavía no hay nada que contar. Resuelve retos en otros barrios y vuelve.",
-                modifier = Modifier.padding(16.dp)
+    if (conProgreso.isEmpty()) {
+        Column(modifier = Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text(
+                "Todavía no hay nada que contar. Resuelve retos en otros barrios y vuelve.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = AzulProfundo
             )
-            return@Column
+            BotonGrande(texto = "Volver al mapa", onClick = onVolver, modifier = Modifier.fillMaxWidth())
         }
+        return
+    }
 
-        BurbujaKilo(
-            mensaje = "Reconstruye con los contadores cuántos retos resolviste en cada barrio. ¡Usa tu memoria!",
-            modifier = Modifier.padding(16.dp)
-        )
-
-        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            datos.forEach { dato ->
-                FilaBarra(
-                    nombre = dato.barrioId,
-                    valorReal = dato.problemasResueltos,
-                    valorConstruido = barrasConstruidas[dato.barrioId] ?: 0,
-                    revelado = publicado,
-                    onCambiar = { nuevo ->
-                        barrasConstruidas = barrasConstruidas.toMutableMap().apply { this[dato.barrioId] = nuevo }
-                    }
-                )
-            }
-        }
-
-        val coincideTodo = datos.all { (barrasConstruidas[it.barrioId] ?: -1) == it.problemasResueltos }
-
-        BotonGrande(
-            texto = if (publicado) "¡Publicado!" else "Publicar gráfico de la ciudad",
-            habilitado = coincideTodo && !publicado,
-            onClick = {
-                alcance.launch {
-                    onPublicar()
-                    publicado = true
-                }
-            },
-            modifier = Modifier.fillMaxWidth().padding(16.dp)
-        )
+    PantallaBarrio(
+        nombreBarrio = "La Radio Municipal",
+        problemas = problemas,
+        onRegistrarIntento = onRegistrarIntento,
+        onVolver = onVolver,
+        onInsigniaGanada = onInsigniaGanada,
+        fraseExplicacionCorrecta = { "Ese dato salió de lo que hiciste tú: la ciudad ya tiene su boletín." },
+        fraseExplicacionError = { "Piensa en cuántos retos resolviste ahí. Sube o baja la barra hasta que cuadre." }
+    ) { problema, onEnviar ->
+        ReconstructorDeCifra(problema, conProgreso, onEnviar)
     }
 }
 
 @Composable
-private fun FilaBarra(nombre: String, valorReal: Int, valorConstruido: Int, revelado: Boolean, onCambiar: (Int) -> Unit) {
-    val coincide = valorConstruido == valorReal
-    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-        Text(nombre.replaceFirstChar { it.uppercase() }, modifier = Modifier.width(100.dp), color = AzulProfundo, style = MaterialTheme.typography.bodyMedium)
+private fun ReconstructorDeCifra(
+    problema: ProblemaEntity,
+    conProgreso: List<DatoBarrio>,
+    onEnviar: (Boolean) -> Unit
+) {
+    val d = decodificar(problema.parametros)
+    val tipo = d.texto("tipo")
+    val posicion = d.int("posicion")
 
-        androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f).height(28.dp)) {
-            androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
-                val anchoMax = size.width
-                val proporcion = (valorConstruido.coerceAtLeast(0).toFloat() / (valorReal.coerceAtLeast(1) * 2)).coerceIn(0f, 1f)
-                drawRect(
-                    color = if (coincide) VerdeAzulado else NaranjaTerracota,
-                    size = androidx.compose.ui.geometry.Size(anchoMax * proporcion, size.height)
-                )
-            }
-        }
+    // El barrio de este reto, ciclando si hay menos barrios con progreso que retos.
+    val barrio = conProgreso[posicion % conProgreso.size]
 
-        IconButton(onClick = { if (valorConstruido > 0) onCambiar(valorConstruido - 1) }, modifier = Modifier.semantics { contentDescription = "Bajar $nombre" }) {
-            Icon(Icons.Default.Remove, contentDescription = null, tint = AzulProfundo)
-        }
-        Text("$valorConstruido", color = AzulProfundo, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 12.dp))
-        IconButton(onClick = { onCambiar(valorConstruido + 1) }, modifier = Modifier.semantics { contentDescription = "Subir $nombre" }) {
-            Icon(Icons.Default.Add, contentDescription = null, tint = AzulProfundo)
-        }
+    val valorReal = when (tipo) {
+        "barra" -> barrio.problemasResueltos
+        "total" -> MotorEstadistica.totalProblemasResueltos(conProgreso)
+        "aciertos" -> conProgreso.sumOf { it.aciertosPrimerIntento }
+        else -> 0
     }
+
+    val etiqueta = when (tipo) {
+        "barra" -> nombreBonito(barrio.barrioId)
+        "total" -> "Toda la ciudad"
+        else -> "Acertados a la primera"
+    }
+
+    var propuesta by remember(problema.id) { mutableStateOf(0) }
+    val coincide = propuesta == valorReal
+    val maximoBarra = (valorReal * 2).coerceAtLeast(6)
+
+    Column {
+        Text(etiqueta, style = MaterialTheme.typography.titleLarge, color = AzulProfundo)
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(modifier = Modifier.weight(1f).height(34.dp)) {
+                Canvas(modifier = Modifier.fillMaxWidth().height(34.dp)) {
+                    val proporcion = (propuesta.toFloat() / maximoBarra).coerceIn(0f, 1f)
+                    drawRect(
+                        color = if (coincide) VerdeAzulado else NaranjaTerracota,
+                        size = Size(size.width * proporcion, size.height)
+                    )
+                }
+            }
+            Text(
+                "$propuesta",
+                style = MaterialTheme.typography.headlineMedium,
+                color = if (coincide) VerdeAzulado else AzulProfundo,
+                modifier = Modifier.padding(start = 12.dp)
+            )
+        }
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            IconButton(
+                onClick = { if (propuesta > 0) propuesta-- },
+                modifier = Modifier.semantics { contentDescription = "Bajar la cifra de $etiqueta" }
+            ) { Icon(Icons.Default.Remove, contentDescription = null, tint = AzulProfundo) }
+
+            IconButton(
+                onClick = { propuesta++ },
+                modifier = Modifier.semantics { contentDescription = "Subir la cifra de $etiqueta" }
+            ) { Icon(Icons.Default.Add, contentDescription = null, tint = AzulProfundo) }
+        }
+
+        BotonGrande(
+            texto = "Publicar esta cifra",
+            onClick = { onEnviar(coincide) },
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
+        )
+    }
+}
+
+private fun nombreBonito(barrioId: String): String = when (barrioId) {
+    "mercado" -> "El Mercado"
+    "panaderia" -> "La Panadería"
+    "obra" -> "La Obra"
+    "paradero" -> "El Paradero"
+    "feria" -> "La Feria"
+    "almacen" -> "El Almacén"
+    "plaza" -> "La Plaza"
+    else -> barrioId
 }

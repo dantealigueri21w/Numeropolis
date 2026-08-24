@@ -57,5 +57,9 @@ class NumeropolisViewModel(private val repositorio: NumeropolisRepository) : Vie
 
     suspend fun obtenerDatosParaGrafico() = repositorio.obtenerDatosParaGrafico()
 
-    suspend fun registrarPublicacionGrafico() = repositorio.registrarPublicacionGrafico()
+    suspend fun obtenerResumenDeRepaso() = repositorio.obtenerResumenDeRepaso()
+
+    suspend fun obtenerRepasoDeBarrio(barrioId: String) = repositorio.obtenerRepasoDeBarrio(barrioId)
+
+    fun nombreDeBarrio(barrioId: String) = repositorio.nombreDeBarrio(barrioId)
 }

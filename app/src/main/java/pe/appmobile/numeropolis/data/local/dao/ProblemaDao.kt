@@ -29,6 +29,17 @@ interface ProblemaDao {
     )
     suspend fun obtenerParaRepaso(maximo: Int = 20): List<ProblemaEntity>
 
+    /** Los retos fallados de UN barrio, para repasar sin salir de su mecánica. */
+    @Query(
+        """
+        SELECT DISTINCT p.* FROM problema p
+        INNER JOIN intento i ON i.problemaId = p.id
+        WHERE i.fueCorrectoPrimerIntento = 0 AND p.barrioId = :barrioId
+        ORDER BY p.id
+        """
+    )
+    suspend fun obtenerRepasoDeBarrio(barrioId: String): List<ProblemaEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertarTodos(problemas: List<ProblemaEntity>)
 }

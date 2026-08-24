@@ -1,8 +1,11 @@
 package pe.appmobile.numeropolis.ui.screens.feria
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,8 +21,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -37,13 +42,18 @@ import pe.appmobile.numeropolis.ui.components.BotonGrande
 import pe.appmobile.numeropolis.ui.components.PantallaBarrio
 import pe.appmobile.numeropolis.ui.theme.AmarilloArena
 import pe.appmobile.numeropolis.ui.theme.AzulProfundo
+import pe.appmobile.numeropolis.ui.theme.CremaFondo
 import pe.appmobile.numeropolis.ui.theme.NaranjaTerracota
 import pe.appmobile.numeropolis.ui.theme.VerdeAzulado
 
 /**
- * El niño PREDICE cuál de las dos opciones es más probable, y solo entonces
- * la ruleta gira de verdad con un resultado aleatorio real. Predecir antes
- * de ver el resultado es la mecánica; no es elegir una respuesta ya sabida.
+ * El niño PREDICE cuál saldrá más veces y recién entonces la ruleta gira de
+ * verdad, tantas veces como diga el problema, registrando cada resultado.
+ * Ve el conteo real subir giro a giro y lo compara con lo que había predicho:
+ * el experimento es la demostración, no una pregunta con respuesta guardada.
+ *
+ * "Van iguales" es una tercera opción real — sin ella, los problemas de
+ * ruleta equilibrada eran imposibles de resolver.
  */
 @Composable
 fun FeriaScreen(
@@ -58,12 +68,22 @@ fun FeriaScreen(
         onRegistrarIntento = onRegistrarIntento,
         onVolver = onVolver,
         onInsigniaGanada = onInsigniaGanada,
-        fraseExplicacionCorrecta = { "Lo que tiene más espacios en la ruleta es lo más probable que salga." },
-        fraseExplicacionError = { "Cuenta los espacios de cada opción: el que tiene más, es el más probable." }
+        fraseExplicacionCorrecta = { p ->
+            val d = decodificar(p.parametros)
+            val a = d.int("cantidadA"); val b = d.int("cantidadB")
+            if (a == b) "Con la misma cantidad de espacios, ninguno tiene ventaja: a la larga salen parecidos."
+            else "El que tiene más espacios en la ruleta tiene más oportunidades de salir."
+        },
+        fraseExplicacionError = { p ->
+            val d = decodificar(p.parametros)
+            "Cuenta los espacios: ${d.int("cantidadA")} de ${d.texto("opcionA")} contra ${d.int("cantidadB")} de ${d.texto("opcionB")}."
+        }
     ) { problema, onEnviar ->
         RuletaDePredicciones(problema, onEnviar)
     }
 }
+
+private const val EMPATE = "empate"
 
 @Composable
 private fun RuletaDePredicciones(problema: ProblemaEntity, onEnviar: (Boolean) -> Unit) {
@@ -72,44 +92,83 @@ private fun RuletaDePredicciones(problema: ProblemaEntity, onEnviar: (Boolean) -
     val cantidadA = d.int("cantidadA")
     val opcionB = d.texto("opcionB")
     val cantidadB = d.int("cantidadB")
+    val totalGiros = d.int("giros")
     val esperado = decodificar(problema.respuesta).texto("resultado")
 
     var prediccion by remember(problema.id) { mutableStateOf<String?>(null) }
     var girando by remember(problema.id) { mutableStateOf(false) }
-    var resultadoGiro by remember(problema.id) { mutableStateOf<String?>(null) }
+    var salieronA by remember(problema.id) { mutableStateOf(0) }
+    var salieronB by remember(problema.id) { mutableStateOf(0) }
+    var girosHechos by remember(problema.id) { mutableStateOf(0) }
     val rotacion = remember(problema.id) { Animatable(0f) }
     val alcance = rememberCoroutineScope()
 
     Column {
         Text(
-            "La ruleta tiene $cantidadA espacios de $opcionA y $cantidadB de $opcionB. ¿Cuál crees que es más probable que salga?",
+            "$cantidadA espacios de $opcionA · $cantidadB de $opcionB",
             style = MaterialTheme.typography.titleLarge,
             color = AzulProfundo
         )
 
-        RuedaFeria(rotacionGrados = rotacion.value, modifier = Modifier.padding(vertical = 16.dp).size(180.dp))
-        resultadoGiro?.let {
-            Text("Salió: $it", style = MaterialTheme.typography.bodyLarge, color = VerdeAzulado)
+        RuedaFeria(
+            rotacionGrados = rotacion.value,
+            espaciosA = cantidadA,
+            espaciosB = cantidadB,
+            modifier = Modifier
+                .padding(vertical = 12.dp)
+                .size(160.dp)
+                .semantics { contentDescription = "Ruleta con $cantidadA espacios de $opcionA y $cantidadB de $opcionB" }
+        )
+
+        if (girosHechos > 0) {
+            Text(
+                "Giro $girosHechos de $totalGiros",
+                style = MaterialTheme.typography.bodyMedium,
+                color = AzulProfundo
+            )
+            ContadorResultado(opcionA, salieronA, totalGiros, NaranjaTerracota)
+            ContadorResultado(opcionB, salieronB, totalGiros, VerdeAzulado)
         }
 
-        Row(modifier = Modifier.fillMaxWidth()) {
-            OpcionPrediccion(opcionA, prediccion == opcionA, habilitado = !girando) { prediccion = opcionA }
-            OpcionPrediccion(opcionB, prediccion == opcionB, habilitado = !girando) { prediccion = opcionB }
+        Text(
+            if (girosHechos == 0) "¿Cuál crees que saldrá más veces?" else "Tu predicción fue: ${prediccion ?: ""}",
+            style = MaterialTheme.typography.bodyLarge,
+            color = AzulProfundo,
+            modifier = Modifier.padding(top = 12.dp)
+        )
+
+        Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            OpcionPrediccion(opcionA, prediccion == opcionA, !girando && girosHechos == 0, Modifier.weight(1f)) { prediccion = opcionA }
+            OpcionPrediccion(opcionB, prediccion == opcionB, !girando && girosHechos == 0, Modifier.weight(1f)) { prediccion = opcionB }
         }
+        OpcionPrediccion(
+            "Van iguales", prediccion == EMPATE, !girando && girosHechos == 0,
+            Modifier.fillMaxWidth().padding(top = 8.dp)
+        ) { prediccion = EMPATE }
 
         BotonGrande(
-            texto = if (girando) "Girando..." else "Predecir y girar",
+            texto = when {
+                girando -> "Girando…"
+                girosHechos > 0 -> "Ver si acerté"
+                else -> "Girar $totalGiros veces"
+            },
             habilitado = prediccion != null && !girando,
             onClick = {
-                girando = true
-                alcance.launch {
-                    rotacion.animateTo(360f * 4, animationSpec = tween(1200))
-                    resultadoGiro = if (Random.nextInt(cantidadA + cantidadB) < cantidadA) opcionA else opcionB
-                    // La prueba real de la sección 1 es "cuál es más probable", no el azar de un giro:
-                    // se evalúa contra el razonamiento correcto, no contra el resultado del giro.
+                if (girosHechos > 0) {
                     onEnviar(prediccion == esperado)
-                    girando = false
-                    rotacion.snapTo(0f)
+                } else {
+                    girando = true
+                    alcance.launch {
+                        repeat(totalGiros) {
+                            rotacion.animateTo(
+                                rotacion.value + 360f + Random.nextInt(180).toFloat(),
+                                animationSpec = tween(220, easing = FastOutSlowInEasing)
+                            )
+                            if (Random.nextInt(cantidadA + cantidadB) < cantidadA) salieronA++ else salieronB++
+                            girosHechos++
+                        }
+                        girando = false
+                    }
                 }
             },
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
@@ -118,27 +177,71 @@ private fun RuletaDePredicciones(problema: ProblemaEntity, onEnviar: (Boolean) -
 }
 
 @Composable
-private fun OpcionPrediccion(nombre: String, elegido: Boolean, habilitado: Boolean, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        enabled = habilitado,
-        color = if (elegido) VerdeAzulado else AmarilloArena,
-        modifier = Modifier
-            .padding(4.dp)
-            .semantics { contentDescription = "Predecir $nombre" }
-    ) {
-        Text(nombre, modifier = Modifier.padding(20.dp), color = AzulProfundo, style = MaterialTheme.typography.bodyLarge)
+private fun ContadorResultado(nombre: String, veces: Int, total: Int, color: Color) {
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            "$nombre: $veces",
+            style = MaterialTheme.typography.bodyLarge,
+            color = AzulProfundo,
+            modifier = Modifier.padding(end = 8.dp)
+        )
+        Box(modifier = Modifier.weight(1f).height(18.dp)) {
+            Canvas(modifier = Modifier.fillMaxWidth().height(18.dp)) {
+                val proporcion = if (total == 0) 0f else veces.toFloat() / total
+                drawRect(color = color, size = Size(size.width * proporcion, size.height))
+            }
+        }
     }
 }
 
 @Composable
-private fun RuedaFeria(rotacionGrados: Float, modifier: Modifier = Modifier) {
+private fun OpcionPrediccion(
+    nombre: String,
+    elegido: Boolean,
+    habilitado: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        enabled = habilitado,
+        color = if (elegido) VerdeAzulado else AmarilloArena,
+        modifier = modifier
+            .padding(horizontal = 4.dp)
+            .semantics { contentDescription = if (elegido) "$nombre, elegido" else "Predecir $nombre" }
+    ) {
+        Text(
+            nombre,
+            modifier = Modifier.padding(vertical = 20.dp, horizontal = 12.dp),
+            color = AzulProfundo,
+            style = MaterialTheme.typography.labelLarge
+        )
+    }
+}
+
+/** Ruleta dibujada con los sectores reales del problema, no un círculo genérico. */
+@Composable
+private fun RuedaFeria(rotacionGrados: Float, espaciosA: Int, espaciosB: Int, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
         val radio = size.minDimension / 2f
         val centro = Offset(size.width / 2f, size.height / 2f)
+        val totalEspacios = espaciosA + espaciosB
+        val gradosPorEspacio = 360f / totalEspacios
+
         rotate(degrees = rotacionGrados, pivot = centro) {
-            drawCircle(color = NaranjaTerracota, radius = radio, center = centro)
-            drawCircle(color = AzulProfundo, radius = radio, center = centro, style = Stroke(width = 6f))
+            repeat(totalEspacios) { indice ->
+                drawArc(
+                    color = if (indice < espaciosA) NaranjaTerracota else VerdeAzulado,
+                    startAngle = indice * gradosPorEspacio - 90f,
+                    sweepAngle = gradosPorEspacio,
+                    useCenter = true,
+                    topLeft = Offset(centro.x - radio, centro.y - radio),
+                    size = Size(radio * 2, radio * 2)
+                )
+            }
+            drawCircle(color = AzulProfundo, radius = radio, center = centro, style = Stroke(width = 5f))
         }
+        drawCircle(color = CremaFondo, radius = radio * 0.18f, center = centro)
+        drawCircle(color = AzulProfundo, radius = radio * 0.18f, center = centro, style = Stroke(width = 4f))
     }
 }

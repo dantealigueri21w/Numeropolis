@@ -19,4 +19,25 @@ interface IntentoDao {
 
     @Query("SELECT pidioPista FROM intento ORDER BY fechaHoraEpochMillis DESC")
     suspend fun obtenerPistasOrdenado(): List<Boolean>
+
+    /** Aciertos al primer intento de UN barrio, del más reciente al más antiguo. */
+    @Query(
+        """
+        SELECT i.fueCorrectoPrimerIntento FROM intento i
+        INNER JOIN problema p ON p.id = i.problemaId
+        WHERE p.barrioId = :barrioId
+        ORDER BY i.fechaHoraEpochMillis DESC
+        """
+    )
+    suspend fun obtenerHistorialDeBarrio(barrioId: String): List<Boolean>
+
+    /** Cuántos retos de un barrio se acertaron al primer intento. */
+    @Query(
+        """
+        SELECT COUNT(*) FROM intento i
+        INNER JOIN problema p ON p.id = i.problemaId
+        WHERE p.barrioId = :barrioId AND i.fueCorrectoPrimerIntento = 1
+        """
+    )
+    suspend fun contarAciertosDeBarrio(barrioId: String): Int
 }

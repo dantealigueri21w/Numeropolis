@@ -1,43 +1,45 @@
 # BUILD REPORT — Numerópolis v1.0.0
 
-Compilación verificada de verdad, con evidencia real. Nada de esto está inventado.
+Compilación verificada con evidencia real. Nada de lo que sigue está inventado.
 
 **Fecha:** 24/08/2026
-**Entorno:** Windows, Gradle 9.3.1, AGP 9.1.1, Kotlin 2.4.0, JDK de ejecución: Android Studio JBR 21 (compilando bytecode Java 17).
+**Entorno:** Windows · Gradle 9.3.1 · AGP 9.1.1 · Kotlin 2.4.0 · JDK 21 embebido compilando bytecode Java 17.
+
+> **Sobre el APK y su SHA-256:** todo lo de este reporte salió de una compilación
+> **local**, para verificar que el código funciona antes de entregarlo. **No es el
+> mismo archivo que producirá GitHub Actions:** dos compilaciones del mismo código
+> en máquinas distintas dan un APK de depuración con hash distinto, porque llevan
+> una marca de tiempo dentro. El archivo que se sube al Drive como
+> `4.Numeropolis.v1.0.0.apk` debe ser el que descargue Actions; al hacerlo, hay que
+> actualizar el hash de abajo con el real.
 
 ---
 
-## Resultado de `./gradlew testDebugUnitTest`
+## Resultados
 
+### `./gradlew testDebugUnitTest`
 ```
-BUILD SUCCESSFUL
+BUILD SUCCESSFUL — 89 tests, 0 fallos, 0 errores
 ```
-
-**73 tests, 0 fallos, 0 errores.**
 
 | Suite | Tests |
 |---|---|
-| MotorMonedasTest | 13 |
-| MotorProporcionesTest | 6 |
+| NumeropolisRepositoryTest (Room en memoria) | 21 |
+| ContratoProblemasTest | 8 |
+| MotorMonedasTest | 12 |
+| MotorProgresoTest | 12 |
 | MotorGeometriaTest | 9 |
-| MotorTiempoTest | 12 (nota: incluye extras sobre el número original de 6 propuesto en la ficha) |
+| MotorTiempoTest | 7 |
+| MotorProporcionesTest | 8 |
 | MotorProbabilidadTest | 6 |
 | MotorEstadisticaTest | 6 |
-| MotorProgresoTest | 12 |
-| NumeropolisRepositoryTest (Room en memoria + Robolectric) | 13 |
 
-Cubre los 7 motores de dominio y la integración real del repositorio con Room (semilla, registro de intentos, desbloqueos, insignias, racha, repaso). Muy por encima del mínimo de 20 y del rango de 30-50 sugerido para apps con motores importantes.
-
-## Resultado de `./gradlew lintDebug`
-
+### `./gradlew lintDebug`
 ```
-BUILD SUCCESSFUL — 0 errors, 12 warnings, 8 hints
+BUILD SUCCESSFUL — 0 errores
 ```
 
-Los avisos son todos de "hay una versión más nueva de esta librería" y un ícono monocromo faltante (cosmético, se resuelve con el arte final). Ninguno bloquea.
-
-## Resultado de `./gradlew assembleDebug`
-
+### `./gradlew assembleDebug`
 ```
 BUILD SUCCESSFUL
 ```
@@ -45,75 +47,91 @@ BUILD SUCCESSFUL
 | Dato | Valor |
 |---|---|
 | Archivo | `app/build/outputs/apk/debug/app-debug.apk` |
-| Tamaño | 20 233 908 bytes (≈ 19,3 MB) |
-| SHA-256 | `2e477a96c39f71e7a0e95e56d7dce39ff1c8261693eab1b9c28b38ebef66b8a7` |
-| Firma | `apksigner verify` → válida, V2, `CN=Android Debug, O=Android, C=US` (llave de depuración por defecto, sin datos personales) |
+| Tamaño | ~24 MB |
+| SHA-256 | `24d2fa6d54036d74c0aaa7505d2094f51dba46e38015b23f0bd10e76b7cf8b56` |
+| Firma | `apksigner` → válida, V2, `CN=Android Debug` (llave por defecto, sin datos personales) |
 | `applicationId` | `pe.appmobile.numeropolis` |
 | `versionName` / `versionCode` | `1.0.0` / `1` |
-| `compileSdk` / `targetSdk` | 37 |
-| `minSdk` | 24 |
-| Permisos declarados | Ninguno de red. Solo `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, que Android agrega solo para broadcast receivers internos — no es `INTERNET` |
-
-## Bugs reales encontrados y corregidos durante esta compilación
-
-1. **`org.jetbrains.kotlin.android` ya no existe en AGP 9.0+** (el soporte de Kotlin quedó integrado en el propio AGP). Se quitó el plugin y el bloque `kotlinOptions{}`.
-2. **Gradle 9.1.0 no alcanzaba**: AGP 9.1.1 exige mínimo 9.3.1. Corregido en el wrapper y en el prompt maestro.
-3. **`compileSdk 36` no bastaba**: varias dependencias de Compose BOM 2026.08.00 piden API 37. Se subió `compileSdk`/`targetSdk` a 37 (Android 17, estable desde junio de 2026).
-4. **`local.properties` con rutas de Windows sin escapar** rompía la build dos veces: primero con backslash simple (inválido en un `.properties`), después lint lo marcó por no escapar el separador de unidad (`C:`). Corregido a `C\:/Users/...`.
-5. **Bug real de compatibilidad, no solo de configuración:** `MotorProgreso` y el repositorio usan `java.time.LocalDate` y `ChronoUnit` para la racha diaria. Esas clases funcionan nativas recién desde API 26, pero `minSdk` es 24 — sin corregirlo, la app se habría **cerrado de golpe** en cualquier Android 7 al calcular la racha. Se activó *core library desugaring* (`isCoreLibraryDesugaringEnabled = true` + `desugar_jdk_libs:2.1.4`), la solución estándar de Android para esto. Lo encontró `lintDebug`, no lo vi al ojo — por eso el prompt maestro exige correr lint de verdad y no solo `assembleDebug`.
-6. Se limpiaron dos comentarios en el código que mencionaban por nombre la herramienta de generación de imágenes (sección 11.1 del prompt maestro no permite nombrar ninguna IA, ni siquiera la de imágenes).
-
-**Estos cinco primeros hallazgos ya se corrigieron en `01-PROMPT-MAESTRO.md`**, así que las próximas seis apps no deberían repetirlos.
+| `compileSdk` / `targetSdk` / `minSdk` | 37 / 37 / 24 |
+| Permisos de red | **Ninguno.** Solo el receptor interno que Android añade solo; no hay `INTERNET` |
 
 ---
 
-## Qué está simplificado — honestamente, no en silencio
+## Segunda pasada: cuatro fallos que hacían la app injugable
 
-Siguiendo la sección 1 del prompt maestro: nada se sustituyó por un placeholder sin decirlo.
+La primera versión compilaba, pasaba 73 tests y aun así estaba rota. Una revisión del código encontró esto:
 
-### Sin ilustraciones todavía (visual, no funcional)
-No se generó ningún arte con Gemini en esta pasada. Todo lo visual —Kilo, el icono del lanzador, los fondos— está dibujado con **Compose Canvas usando la paleta real de la ficha**, no son imágenes de relleno de otro estilo. Cuando se generen las ilustraciones siguiendo `02-GUIA-IMAGENES.md`, reemplazan directamente estos Composables sin tocar la lógica. Esto es lo único que falta para que la sección 4 del prompt maestro (8-15 ilustraciones, 8+ insignias ilustradas) esté completa.
+**1. La app se cerraba sola en La Feria.** Tres de sus seis retos se sembraron con un esquema de parámetros distinto al que la pantalla leía (`favorables`/`total` en lugar de `opcionA`/`opcionB`). Como el decodificador usa `getValue`, una clave ausente lanza excepción: el niño llegaba al cuarto reto y la app se cerraba.
 
-### Sonido y háptica: no implementados
-Las secciones 12 y 13 del prompt maestro (efectos de sonido, vibración) no se construyeron en esta pasada. Los interruptores de Ajustes existen y guardan el estado en memoria, pero no hay ningún `SoundPool` ni `Vibrator` conectado todavía. Es una función completa pendiente, no una a medias.
+**2. Un reto imposible de resolver.** Un problema de La Feria esperaba la respuesta `"empate"`, pero la pantalla solo dibujaba dos botones con los nombres de los colores. No había forma de responderlo.
 
-### Selección de avatar: toque estándar, no 120 dp
-Los 8 círculos de avatar del onboarding, en una grilla de 4 columnas, no llegan a los 120 dp de la sección 6 en pantallas angostas (sí superan el mínimo de 48 dp). Es una pantalla de configuración de una sola vez, no la mecánica de juego repetida; se puede agrandar bajando a 3 columnas si se prefiere.
+**3. La Radio Municipal nunca se completaba.** Su pantalla no llamaba a `registrarIntento` ni una vez. Consecuencia en cadena: sus seis retos eran código muerto, el barrio no pasaba nunca a completado, y el vecino locutor no se desbloqueaba — el Álbum se quedaba en 14 de 15 para siempre.
 
-### Ajustes de sonido/vibración no se guardan entre sesiones
-Son `remember` en memoria, no hay una tabla ni DataStore para persistirlos. Se reinician al cerrar la app. Sencillo de agregar después con una novena tabla o Preferences DataStore.
+**4. Dos insignias de diez eran inalcanzables.** `evaluarInsignias()` construía el estado del jugador sin los campos `prediccionesAcertadasFeria` ni `graficosPublicadosRadio`, así que valían cero por más que el niño jugara. *Corazonada* y *Voz de la Ciudad* no se podían ganar.
 
-### Motor de tiempo: sin tests de casos límite extremos
-`MotorTiempo` no tiene test explícito para sumar minutos negativos o duraciones mayores a 24 horas — sí cubre el cruce de medianoche, que era el caso límite pedido en la ficha.
+**La causa común, y lo que se hizo al respecto.** Los 73 tests de entonces cubrían el dominio y el repositorio, pero **ninguno cruzaba la frontera entre los datos y la interfaz** — el test del repositorio llamaba a `registrarIntento` directamente, saltándose la pantalla. El número era engañoso: medía cobertura donde el código ya era correcto.
 
-Nada de esto afecta a la regla central de la sección 1: **las ocho mecánicas son reales**. En ningún barrio se elige entre opciones — se arman monedas, se ajustan cantidades, se construye un rectángulo, se mueven ruedas de hora, se predice y gira, se reparten cajas, se completa un patrón, se reconstruye un gráfico con datos reales de Room.
+Ahora existe `ContratoProblemasTest`, que recorre los 48 retos y verifica que cada uno traiga las claves que su pantalla espera, que la respuesta correcta siempre sea algo que el niño pueda tocar, y que los valores numéricos se puedan convertir. **Se escribió antes de arreglar nada y falló en rojo en los tres puntos correctos.**
+
+### Otros arreglos de la misma pasada
+
+- **Ninguna pantalla tenía scroll.** Con objetivos táctiles de 120 dp apilados, en un teléfono chico el botón de acción quedaba fuera de la pantalla — incluido el de "Entrar a Numerópolis" del primer arranque, que dejaba la app inservible desde el inicio. Ahora todas hacen scroll.
+- *Vuelto Exacto* contaba aciertos de cualquier barrio; ahora cuenta solo la racha del Mercado, como dice su descripción.
+- Las insignias se ganaban en silencio. Ahora se anuncian en el momento, con su nombre y qué se hizo para conseguirla.
+- Se añadió vibración corta al acertar y al fallar, y las frases de Kilo ahora varían en vez de repetir siempre la misma.
+
+### Funcionalidad que faltaba y ahora existe
+
+- **Modo "Practicar otra vez"**: agrupa por barrio los retos que el niño falló y los repasa con la misma mecánica donde se fallaron. Sin diagnósticos ni etiquetas sobre el niño.
+- **La Radio Municipal, reconstruida**: sus seis retos ya no traen números escritos a mano. Cada cifra se valida contra lo que el niño hizo de verdad en los otros barrios, leído de la base de datos al abrir la pantalla.
+- **La Feria, reconstruida**: el niño predice y la ruleta gira de verdad las veces que diga el reto, con resultados aleatorios reales que se cuentan en vivo. Se añadió "Van iguales" como tercera opción.
+- **El mapa de la ciudad**: ahora dibuja una casa por barrio que gana tejado y color según el progreso guardado, en vez de ser una rejilla de tarjetas.
+- **`database/schema.sql`, `database/sample_data.sql` y `README.md`**, que la sección 14.1 exige y no existían.
 
 ---
 
-## Checklist de la sección 15 del prompt maestro
+## Qué sigue simplificado — dicho, no escondido
+
+**Sin ilustraciones todavía.** Todo lo visual —el personaje guía, el icono, el mapa, la ruleta— está dibujado con Compose Canvas usando la paleta exacta de la ficha; no son imágenes de relleno de otro estilo. Cuando existan las ilustraciones definitivas, reemplazan estos componentes sin tocar una línea de lógica. Es lo único que falta para cumplir del todo la sección 4 (8–15 ilustraciones, 8 o más insignias ilustradas).
+
+**Sin sonido.** Hay vibración, pero no efectos de audio. El interruptor de sonido en Ajustes existe y guarda su estado en memoria, pero todavía no hay nada conectado detrás. Es una función pendiente completa, no una a medias.
+
+**Los ajustes no sobreviven al cierre.** Sonido y vibración se guardan en memoria, no en disco. Vuelven a su valor inicial al reabrir la app.
+
+**Sin tests de interfaz.** Los 89 tests cubren dominio, repositorio y el contrato de datos, pero no hay pruebas instrumentadas que recorran las pantallas. El contrato cubre la clase de fallo que causó los cuatro bugs, pero una prueba de interfaz real sería más fuerte.
+
+**Selección de avatar por debajo de 120 dp.** Los ocho círculos del primer arranque, en filas de cuatro, quedan por debajo del objetivo táctil grande en pantallas angostas (siguen por encima del mínimo de 48 dp). Es una pantalla de configuración única, no la mecánica repetida del juego.
+
+Nada de esto afecta la regla central: **las ocho mecánicas son reales**. En ningún barrio se elige entre opciones — se arman monedas, se ajustan recetas, se levantan muros, se mueven manecillas, se predice y se gira, se reparten cajas, se completan patrones y se reconstruye un boletín con datos propios.
+
+---
+
+## Lista de verificación de la sección 15
 
 **Producto**
-- [x] La mecánica principal se resuelve interactuando, no eligiendo opciones
+- [x] La mecánica se resuelve interactuando, no eligiendo opciones
 - [x] Ninguna pantalla principal es solo título + párrafo + botones
-- [ ] Sin arte propio todavía, un niño de 11 podría notar que es un boceto — pendiente de `02-GUIA-IMAGENES.md`
-- [x] Hay algo que coleccionar (15 vecinos) y una razón para volver (racha, avisos de Kilo)
+- [ ] Sin arte propio todavía, un niño de 11 notaría que es un boceto
+- [x] Hay algo que coleccionar (15 vecinos) y razones para volver (racha, avisos, repaso)
 - [x] Todas las funciones prometidas tienen lógica y persistencia reales
 
 **Contenido**
-- [x] Datos semilla completos: 48 problemas, 15 vecinos, 10 insignias, 30 frases de Kilo
-- [ ] Ilustraciones mínimas de la sección 4 — pendientes
-- [x] Español natural, con contexto peruano/ayacuchano real
+- [x] 48 retos, 15 vecinos, 10 insignias, 30 frases — completo
+- [ ] Faltan las ilustraciones de la sección 4
+- [x] Español natural con contexto ayacuchano real
 
 **Técnica**
-- [x] Versiones fijas y verificadas (con fecha)
+- [x] Versiones fijas y verificadas
 - [x] `domain/` se prueba sin UI · Room real · sin SQL en Composables
-- [x] 73 `@Test`, todos pasan
-- [x] Sin permiso `INTERNET`, offline real
-- [x] Objetivos táctiles ≥ 120 dp en la mecánica de juego (48 dp de piso en el onboarding, documentado arriba)
-- [x] `versionName` coincide con el nombre de archivo del APK
+- [x] 89 tests, todos pasan
+- [x] Sin permiso `INTERNET`, funciona en modo avión
+- [x] Objetivos táctiles de 120 dp en la mecánica de juego
+- [x] Todas las pantallas hacen scroll
+- [x] `versionName` coincide con el nombre del APK
 
-**Entrega**
-- [x] `grep` de herramientas de IA no devuelve nada dentro del código (dos menciones encontradas y corregidas)
-- [x] Identidad de git configurada por repo, con correo `noreply`
-- [x] Carpeta limpia: sin `.git` ajeno, sin `.claude`, sin `build/`, sin rutas locales versionadas
-- [x] Este `BUILD_REPORT.md` tiene salidas reales, no inventadas
+**Carpeta lista para entregar**
+- [x] Sin menciones a herramientas de IA en ningún archivo
+- [x] `git log` muestra solo la identidad del proyecto
+- [x] Raíz completa según la sección 14.1, incluidos `database/` y `README.md`
+- [x] Sin `.claude/`, `build/`, `.gradle/` ni rutas locales versionadas
+- [x] Este reporte tiene salidas reales
