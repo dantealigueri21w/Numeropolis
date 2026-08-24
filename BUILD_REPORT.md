@@ -48,7 +48,7 @@ BUILD SUCCESSFUL
 |---|---|
 | Archivo | `app/build/outputs/apk/debug/app-debug.apk` |
 | Tamaño | ~24 MB |
-| SHA-256 | `24d2fa6d54036d74c0aaa7505d2094f51dba46e38015b23f0bd10e76b7cf8b56` |
+| SHA-256 | `982d548fa862396d7c799afbb37bc6406a29c928713819ca2c6d663bd3c95cf6` |
 | Firma | `apksigner` → válida, V2, `CN=Android Debug` (llave por defecto, sin datos personales) |
 | `applicationId` | `pe.appmobile.numeropolis` |
 | `versionName` / `versionCode` | `1.0.0` / `1` |
@@ -92,7 +92,7 @@ Ahora existe `ContratoProblemasTest`, que recorre los 48 retos y verifica que ca
 
 ## Qué sigue simplificado — dicho, no escondido
 
-**Sin ilustraciones todavía.** Todo lo visual —el personaje guía, el icono, el mapa, la ruleta— está dibujado con Compose Canvas usando la paleta exacta de la ficha; no son imágenes de relleno de otro estilo. Cuando existan las ilustraciones definitivas, reemplazan estos componentes sin tocar una línea de lógica. Es lo único que falta para cumplir del todo la sección 4 (8–15 ilustraciones, 8 o más insignias ilustradas).
+**El arte ya está integrado.** Las 59 ilustraciones viajan dentro del APK: las 8 poses del personaje guía, los 8 escenarios de barrio, los 8 iconos, las 10 insignias, los 15 vecinos, los 8 avatares, la portada y el icono del lanzador. Lo que sigue dibujándose con Compose Canvas es solo lo que depende de datos vivos —la silueta de progreso de la ciudad, la ruleta con sus sectores reales, las barras del boletín, la cuadrícula de ladrillos—, tal como pide la sección 4: nunca una imagen fija donde deba haber un dato real.
 
 **Sin sonido.** Hay vibración, pero no efectos de audio. El interruptor de sonido en Ajustes existe y guarda su estado en memoria, pero todavía no hay nada conectado detrás. Es una función pendiente completa, no una a medias.
 
@@ -111,13 +111,13 @@ Nada de esto afecta la regla central: **las ocho mecánicas son reales**. En nin
 **Producto**
 - [x] La mecánica se resuelve interactuando, no eligiendo opciones
 - [x] Ninguna pantalla principal es solo título + párrafo + botones
-- [ ] Sin arte propio todavía, un niño de 11 notaría que es un boceto
+- [x] Arte propio en toda la interfaz, con identidad visual consistente
 - [x] Hay algo que coleccionar (15 vecinos) y razones para volver (racha, avisos, repaso)
 - [x] Todas las funciones prometidas tienen lógica y persistencia reales
 
 **Contenido**
 - [x] 48 retos, 15 vecinos, 10 insignias, 30 frases — completo
-- [ ] Faltan las ilustraciones de la sección 4
+- [x] 59 ilustraciones integradas, por encima del mínimo de la sección 4
 - [x] Español natural con contexto ayacuchano real
 
 **Técnica**
