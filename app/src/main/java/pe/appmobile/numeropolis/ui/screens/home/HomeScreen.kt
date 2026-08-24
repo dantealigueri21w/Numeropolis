@@ -1,6 +1,7 @@
 package pe.appmobile.numeropolis.ui.screens.home
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +30,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.contentDescription
@@ -37,6 +40,7 @@ import pe.appmobile.numeropolis.data.local.entity.BarrioEntity
 import pe.appmobile.numeropolis.domain.model.EstadoBarrio
 import pe.appmobile.numeropolis.ui.components.BurbujaKilo
 import pe.appmobile.numeropolis.ui.theme.AmarilloArena
+import pe.appmobile.numeropolis.ui.theme.Arte
 import pe.appmobile.numeropolis.ui.theme.AzulProfundo
 import pe.appmobile.numeropolis.ui.theme.CremaFondo
 import pe.appmobile.numeropolis.ui.theme.EstadoBloqueado
@@ -99,11 +103,25 @@ fun HomeScreen(
             }
         }
 
-        SiluetaCiudad(
-            barriosCompletados = completados,
-            barriosTotales = barrios.size,
-            modifier = Modifier.fillMaxWidth().height(120.dp).padding(horizontal = 16.dp)
-        )
+        // La portada de la ciudad, con su perfil de casas dibujado encima:
+        // el arte fija el mundo, y la silueta se pinta en vivo según el progreso.
+        Box(modifier = Modifier.fillMaxWidth().height(200.dp)) {
+            Image(
+                painter = painterResource(Arte.portada),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            SiluetaCiudad(
+                barriosCompletados = completados,
+                barriosTotales = barrios.size,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(76.dp)
+                    .padding(horizontal = 16.dp)
+            )
+        }
 
         Text(
             "$completados de ${barrios.size} barrios reviviendo · $vecinosDescubiertos de $vecinosTotales vecinos",
@@ -202,6 +220,14 @@ private fun TarjetaBarrio(barrio: BarrioEntity, onClick: () -> Unit, modifier: M
         color = colorFondo
     ) {
         Box(modifier = Modifier.fillMaxSize().padding(12.dp)) {
+            Image(
+                painter = painterResource(Arte.iconoDeBarrio(barrio.id)),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                alpha = if (bloqueado) 0.35f else 1f,
+                modifier = Modifier.align(Alignment.Center).fillMaxSize(0.6f)
+            )
+
             if (bloqueado) {
                 Icon(Icons.Default.Lock, contentDescription = null, tint = AzulProfundo, modifier = Modifier.align(Alignment.TopEnd))
             } else if (estado == EstadoBarrio.COMPLETADO || estado == EstadoBarrio.DOMINADO) {

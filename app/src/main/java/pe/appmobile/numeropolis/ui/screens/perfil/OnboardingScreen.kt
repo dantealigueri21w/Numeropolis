@@ -77,6 +77,7 @@ fun OnboardingScreen(onListo: (alias: String, avatarId: Int) -> Unit) {
                 fila.forEach { avatar ->
                     CirculoAvatar(
                         nombre = avatar.nombre,
+                        avatarId = avatar.id,
                         color = avatar.color,
                         seleccionado = avatarElegido == avatar.id,
                         onClick = { avatarElegido = avatar.id },
@@ -115,6 +116,7 @@ fun OnboardingScreen(onListo: (alias: String, avatarId: Int) -> Unit) {
 @Composable
 private fun CirculoAvatar(
     nombre: String,
+    avatarId: Int,
     color: Color,
     seleccionado: Boolean,
     onClick: () -> Unit,
@@ -130,5 +132,14 @@ private fun CirculoAvatar(
         shape = CircleShape,
         color = color,
         border = if (seleccionado) BorderStroke(4.dp, AzulProfundo) else null
-    ) {}
+    ) {
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(
+                pe.appmobile.numeropolis.ui.theme.Arte.avatar(avatarId)
+            ),
+            contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+    }
 }

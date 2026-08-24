@@ -40,6 +40,7 @@ fun PlazaScreen(
 ) {
     PantallaBarrio(
         nombreBarrio = "La Plaza",
+        barrioId = "plaza",
         problemas = problemas,
         onRegistrarIntento = onRegistrarIntento,
         onVolver = onVolver,

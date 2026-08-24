@@ -1,50 +1,36 @@
 package pe.appmobile.numeropolis.ui.components
 
-import androidx.compose.foundation.Canvas
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import pe.appmobile.numeropolis.ui.theme.AmarilloArena
-import pe.appmobile.numeropolis.ui.theme.AzulProfundo
-import pe.appmobile.numeropolis.ui.theme.NaranjaTerracota
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import pe.appmobile.numeropolis.ui.theme.Arte
 
-/**
- * Silueta provisional de Kilo, dibujada en Canvas mientras no exista la
- * ilustración final del personaje. Nunca se carga desde Internet: esto es
- * lo que muestra la app hasta reemplazar el recurso.
- */
-@Composable
-fun IconoKilo(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        dibujarKilo(this)
-    }
+/** Las poses de Kilo según lo que esté pasando en pantalla. */
+enum class PoseKilo(@DrawableRes val recurso: Int) {
+    SALUDA(Arte.Kilo.saluda),
+    VUELA(Arte.Kilo.vuela),
+    PIENSA(Arte.Kilo.piensa),
+    CELEBRA(Arte.Kilo.celebra),
+    CONFUNDIDO(Arte.Kilo.confundido),
+    EXPLICA(Arte.Kilo.explica),
+    FESTEJA(Arte.Kilo.festeja),
+    PARADO(Arte.Kilo.parado)
 }
 
-private fun dibujarKilo(scope: DrawScope) {
-    val ancho = scope.size.width
-    val alto = scope.size.height
-    val centro = Offset(ancho / 2f, alto / 2f)
-    val radioCuerpo = ancho * 0.32f
-
-    // Cuerpo
-    scope.drawCircle(color = AzulProfundo, radius = radioCuerpo, center = centro)
-    // Pecho
-    scope.drawCircle(
-        color = AmarilloArena,
-        radius = radioCuerpo * 0.6f,
-        center = centro.copy(y = centro.y + radioCuerpo * 0.15f)
-    )
-    // Pico
-    scope.drawCircle(
-        color = NaranjaTerracota,
-        radius = radioCuerpo * 0.18f,
-        center = Offset(centro.x + radioCuerpo * 0.75f, centro.y - radioCuerpo * 0.1f)
-    )
-    // Ojo
-    scope.drawCircle(
-        color = AmarilloArena,
-        radius = radioCuerpo * 0.12f,
-        center = Offset(centro.x + radioCuerpo * 0.25f, centro.y - radioCuerpo * 0.35f)
+/**
+ * Kilo, la paloma mensajera. Es decorativo: quien lo describe para el lector
+ * de pantalla es el mensaje que lo acompaña, no la imagen — por eso va con
+ * `contentDescription = null` de forma explícita, no por olvido.
+ */
+@Composable
+fun IconoKilo(modifier: Modifier = Modifier, pose: PoseKilo = PoseKilo.SALUDA) {
+    Image(
+        painter = painterResource(pose.recurso),
+        contentDescription = null,
+        contentScale = ContentScale.Fit,
+        modifier = modifier
     )
 }

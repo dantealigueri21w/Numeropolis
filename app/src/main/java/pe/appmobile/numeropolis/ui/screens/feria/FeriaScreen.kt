@@ -64,6 +64,7 @@ fun FeriaScreen(
 ) {
     PantallaBarrio(
         nombreBarrio = "La Feria",
+        barrioId = "feria",
         problemas = problemas,
         onRegistrarIntento = onRegistrarIntento,
         onVolver = onVolver,

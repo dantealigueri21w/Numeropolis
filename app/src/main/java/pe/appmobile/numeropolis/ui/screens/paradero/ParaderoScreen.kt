@@ -41,6 +41,7 @@ fun ParaderoScreen(
 ) {
     PantallaBarrio(
         nombreBarrio = "El Paradero",
+        barrioId = "paradero",
         problemas = problemas,
         onRegistrarIntento = onRegistrarIntento,
         onVolver = onVolver,

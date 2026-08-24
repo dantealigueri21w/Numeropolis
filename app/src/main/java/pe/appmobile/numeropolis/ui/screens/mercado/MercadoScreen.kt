@@ -45,6 +45,7 @@ fun MercadoScreen(
 ) {
     PantallaBarrio(
         nombreBarrio = "El Mercado",
+        barrioId = "mercado",
         problemas = problemas,
         onRegistrarIntento = onRegistrarIntento,
         onVolver = onVolver,

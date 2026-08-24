@@ -133,5 +133,5 @@ Nada de esto afecta la regla central: **las ocho mecánicas son reales**. En nin
 - [x] Sin menciones a herramientas de IA en ningún archivo
 - [x] `git log` muestra solo la identidad del proyecto
 - [x] Raíz completa según la sección 14.1, incluidos `database/` y `README.md`
-- [x] Sin `.claude/`, `build/`, `.gradle/` ni rutas locales versionadas
+- [x] Sin carpetas de herramientas, `build/`, `.gradle/` ni rutas locales versionadas
 - [x] Este reporte tiene salidas reales

@@ -9,10 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import pe.appmobile.numeropolis.data.seed.SemillaInsignias
 import pe.appmobile.numeropolis.domain.model.Insignia
 import pe.appmobile.numeropolis.ui.theme.AmarilloArena
+import pe.appmobile.numeropolis.ui.theme.Arte
 import pe.appmobile.numeropolis.ui.theme.AzulProfundo
 import pe.appmobile.numeropolis.ui.theme.CremaFondo
 import pe.appmobile.numeropolis.ui.theme.VerdeAzulado
@@ -96,7 +95,11 @@ private fun AvisoInsignia(insignia: Insignia) {
             },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = AzulProfundo)
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(Arte.insignia(insignia.id)),
+            contentDescription = null,
+            modifier = Modifier.size(64.dp)
+        )
         Column(modifier = Modifier.padding(start = 12.dp)) {
             Text(
                 "¡Nueva insignia: ${definicion.nombre}!",

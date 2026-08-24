@@ -82,6 +82,7 @@ fun RadioScreen(
 
     PantallaBarrio(
         nombreBarrio = "La Radio Municipal",
+        barrioId = "radio",
         problemas = problemas,
         onRegistrarIntento = onRegistrarIntento,
         onVolver = onVolver,

@@ -2,6 +2,7 @@ package pe.appmobile.numeropolis.ui.screens.album
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -68,15 +70,32 @@ private fun TarjetaVecino(vecino: VecinoEntity) {
         shape = RoundedCornerShape(16.dp),
         color = if (vecino.desbloqueado) VerdeAzulado.copy(alpha = 0.2f) else EstadoBloqueado
     ) {
-        Column(modifier = Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.Bottom) {
-            if (vecino.desbloqueado) {
-                Text(vecino.nombre, style = MaterialTheme.typography.titleLarge, color = AzulProfundo)
-                Text(vecino.oficio, style = MaterialTheme.typography.bodyMedium, color = AzulProfundo)
-                vecino.descripcionDesbloqueo?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium, color = AzulProfundo)
+        Box(modifier = Modifier.fillMaxSize()) {
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(
+                    pe.appmobile.numeropolis.ui.theme.Arte.vecino(vecino.id)
+                ),
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                // Silueta apagada mientras no se descubre: se ve que hay alguien ahí,
+                // pero no quién — así el álbum invita a completarlo.
+                alpha = if (vecino.desbloqueado) 1f else 0.18f,
+                modifier = Modifier.align(Alignment.TopCenter).fillMaxSize(0.65f)
+            )
+
+            Column(
+                modifier = Modifier.align(Alignment.BottomStart).padding(10.dp),
+                verticalArrangement = Arrangement.Bottom
+            ) {
+                if (vecino.desbloqueado) {
+                    Text(vecino.nombre, style = MaterialTheme.typography.titleLarge, color = AzulProfundo)
+                    Text(vecino.oficio, style = MaterialTheme.typography.bodyMedium, color = AzulProfundo)
+                    vecino.descripcionDesbloqueo?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, color = AzulProfundo)
+                    }
+                } else {
+                    Text("Por descubrir", style = MaterialTheme.typography.bodyLarge, color = AzulProfundo)
                 }
-            } else {
-                Text("???", style = MaterialTheme.typography.titleLarge, color = AzulProfundo)
             }
         }
     }

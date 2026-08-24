@@ -41,6 +41,7 @@ fun ObraScreen(
 ) {
     PantallaBarrio(
         nombreBarrio = "La Obra",
+        barrioId = "obra",
         problemas = problemas,
         onRegistrarIntento = onRegistrarIntento,
         onVolver = onVolver,

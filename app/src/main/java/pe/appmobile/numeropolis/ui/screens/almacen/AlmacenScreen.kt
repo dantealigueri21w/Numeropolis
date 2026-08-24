@@ -39,6 +39,7 @@ fun AlmacenScreen(
 ) {
     PantallaBarrio(
         nombreBarrio = "El Almacén",
+        barrioId = "almacen",
         problemas = problemas,
         onRegistrarIntento = onRegistrarIntento,
         onVolver = onVolver,

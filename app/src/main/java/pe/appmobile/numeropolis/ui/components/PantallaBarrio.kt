@@ -2,8 +2,10 @@ package pe.appmobile.numeropolis.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -37,6 +41,7 @@ import kotlinx.coroutines.launch
 import pe.appmobile.numeropolis.data.local.entity.ProblemaEntity
 import pe.appmobile.numeropolis.data.seed.FrasesKilo
 import pe.appmobile.numeropolis.domain.model.Insignia
+import pe.appmobile.numeropolis.ui.theme.Arte
 import pe.appmobile.numeropolis.ui.theme.AzulProfundo
 import pe.appmobile.numeropolis.ui.theme.CremaFondo
 import pe.appmobile.numeropolis.ui.theme.VerdeAzulado
@@ -53,6 +58,7 @@ import pe.appmobile.numeropolis.ui.theme.VerdeAzulado
 @Composable
 fun PantallaBarrio(
     nombreBarrio: String,
+    barrioId: String,
     problemas: List<ProblemaEntity>,
     onRegistrarIntento: suspend (ProblemaEntity, Boolean, Boolean) -> Set<Insignia>,
     onVolver: () -> Unit,
@@ -74,7 +80,7 @@ fun PantallaBarrio(
     val scroll = rememberScrollState()
 
     if (terminado || problemas.isEmpty()) {
-        BarrioTerminado(nombreBarrio, onVolver)
+        BarrioTerminado(nombreBarrio, barrioId, onVolver)
         return
     }
 
@@ -117,10 +123,22 @@ fun PantallaBarrio(
             )
         }
 
-        BurbujaKilo(
-            mensaje = problemaActual.enunciado,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-        )
+        // El escenario del barrio, con el enunciado de Kilo encima.
+        Box(modifier = Modifier.fillMaxWidth().height(220.dp)) {
+            Image(
+                painter = painterResource(Arte.fondoDeBarrio(barrioId)),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            BurbujaKilo(
+                mensaje = problemaActual.enunciado,
+                pose = if (mostrarFeedback && !ultimaFueCorrecta) PoseKilo.CONFUNDIDO else PoseKilo.VUELA,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(12.dp)
+            )
+        }
 
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             if (!mostrarFeedback) {
@@ -173,22 +191,35 @@ fun PantallaBarrio(
 }
 
 @Composable
-private fun BarrioTerminado(nombreBarrio: String, onVolver: () -> Unit) {
+private fun BarrioTerminado(nombreBarrio: String, barrioId: String, onVolver: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(CremaFondo)
             .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Spacer(modifier = Modifier.height(48.dp))
-        BurbujaKilo(mensaje = "¡$nombreBarrio ya respira distinto! Mira el mapa, se nota.")
-        Text(
-            "Terminaste todos los retos de aquí por ahora.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = AzulProfundo
-        )
-        BotonGrande(texto = "Volver al mapa", onClick = onVolver, modifier = Modifier.fillMaxWidth())
+        Box(modifier = Modifier.fillMaxWidth().height(260.dp)) {
+            Image(
+                painter = painterResource(Arte.fondoDeBarrio(barrioId)),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        Column(
+            modifier = Modifier.padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            BurbujaKilo(
+                mensaje = "¡$nombreBarrio ya respira distinto! Mira el mapa, se nota.",
+                pose = PoseKilo.FESTEJA
+            )
+            Text(
+                "Terminaste todos los retos de aquí por ahora.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = AzulProfundo
+            )
+            BotonGrande(texto = "Volver al mapa", onClick = onVolver, modifier = Modifier.fillMaxWidth())
+        }
     }
 }

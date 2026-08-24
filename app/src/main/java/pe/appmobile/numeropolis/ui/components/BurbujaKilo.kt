@@ -19,16 +19,20 @@ import pe.appmobile.numeropolis.ui.theme.CremaFondo
 
 /** El mensaje de Kilo. Una frase corta, nunca un diálogo largo. */
 @Composable
-fun BurbujaKilo(mensaje: String, modifier: Modifier = Modifier) {
+fun BurbujaKilo(
+    mensaje: String,
+    modifier: Modifier = Modifier,
+    pose: PoseKilo = PoseKilo.SALUDA
+) {
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(20.dp))
             .background(CremaFondo)
-            .padding(16.dp)
+            .padding(12.dp)
             .semantics { contentDescription = "Kilo dice: $mensaje" },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconoKilo(modifier = Modifier.size(48.dp))
+        IconoKilo(pose = pose, modifier = Modifier.size(64.dp))
         Text(
             text = mensaje,
             modifier = Modifier.padding(start = 12.dp),
