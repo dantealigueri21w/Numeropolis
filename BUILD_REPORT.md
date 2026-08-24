@@ -19,7 +19,7 @@ Compilación verificada con evidencia real. Nada de lo que sigue está inventado
 
 ### `./gradlew testDebugUnitTest`
 ```
-BUILD SUCCESSFUL — 91 tests, 0 fallos, 0 errores
+BUILD SUCCESSFUL — 113 tests, 0 fallos, 0 errores
 ```
 
 | Suite | Tests |
@@ -27,6 +27,8 @@ BUILD SUCCESSFUL — 91 tests, 0 fallos, 0 errores
 | NumeropolisRepositoryTest (Room en memoria) | 21 |
 | ContratoProblemasTest | 8 |
 | BarriosSinCrashTest (Compose + Robolectric) | 2 |
+| TodasLasPantallasSinCrashTest (Compose + Robolectric) | 12 |
+| MecanicasDeBarrioTest (Compose + Robolectric, interacción real) | 10 |
 | MotorMonedasTest | 12 |
 | MotorProgresoTest | 12 |
 | MotorGeometriaTest | 9 |
@@ -114,6 +116,18 @@ Se revisaron las seis pantallas de barrio restantes: ninguna usa un componente L
 
 ---
 
+## Quinta pasada: barrido completo y pruebas de interacción real
+
+Dos preguntas del cliente tras el arreglo anterior: ¿por qué pasó, y ya no puede pasar nada más? Para la primera, la causa raíz y el arreglo quedaron documentados en el prompt maestro (sección 7.1, punto 6, y sección 10, nueva) para que las próximas seis apps no repitan el mismo tropiezo. Para la segunda, se hicieron dos barridos reales, no una revisión visual:
+
+**`TodasLasPantallasSinCrashTest`** (12 tests) renderiza de verdad las 12 pantallas que no estaban cubiertas — el mapa, los seis barrios restantes, el primer arranque, el álbum, ajustes y repaso — con datos reales de las semillas. Las 12 pasan: ninguna otra pantalla comparte el problema de El Mercado y El Almacén.
+
+**`MecanicasDeBarrioTest`** (10 tests) va más allá de "no revienta": prueba que **tocar la interfaz de verdad** — las monedas exactas, los contadores, la ruleta girada, los pasos de la receta — hace que cada uno de los ocho barrios reconozca una respuesta correcta como correcta, usando problemas reales de la semilla, no llamadas directas a `MotorMonedas` o `MotorGeometria` (esos motores ya se prueban puros por su cuenta; esto prueba el cableado entre el dedo del niño y el motor). Incluye dos casos con respuesta incorrecta (El Mercado, La Plaza) para comprobar que la prueba distingue de verdad correcto de incorrecto, y no pasa siempre sin más.
+
+Escribir estas pruebas destapó dos comportamientos del arnés de pruebas que costaron tiempo real diagnosticar y que ya quedaron documentados en el prompt maestro (sección 10.2): un toque en un botón fuera de la vista inicial (casi todos, porque la pantalla hace scroll) no dispara su `onClick` a menos que se haga `performScrollTo()` primero; y el `delay(110)` del hit-stop no avanza ni esperando de verdad ni con `waitUntil` — solo adelantando el reloj virtual de la prueba con `compose.mainClock.advanceTimeBy(...)`.
+
+---
+
 ## Qué sigue simplificado — dicho, no escondido
 
 **El arte ya está integrado.** Las 59 ilustraciones viajan dentro del APK: las 8 poses del personaje guía, los 8 escenarios de barrio, los 8 iconos, las 10 insignias, los 15 vecinos, los 8 avatares, la portada y el icono del lanzador. Lo que sigue dibujándose con Compose Canvas es solo lo que depende de datos vivos —la silueta de progreso de la ciudad, la ruleta con sus sectores reales, las barras del boletín, la cuadrícula de ladrillos—, tal como pide la sección 4: nunca una imagen fija donde deba haber un dato real.
@@ -122,7 +136,7 @@ Se revisaron las seis pantallas de barrio restantes: ninguna usa un componente L
 
 **Los ajustes no sobreviven al cierre.** Sonido y vibración se guardan en memoria, no en disco. Vuelven a su valor inicial al reabrir la app.
 
-**Tests de interfaz solo en dos pantallas.** `BarriosSinCrashTest` cubre El Mercado y El Almacén (donde hubo un crash real). Las otras seis pantallas de barrio no tienen su propia prueba de interfaz — se revisaron a mano y no comparten el patrón que causó el bug, pero no están cubiertas por una prueba automática.
+**Cobertura de interfaz real, con un límite honesto.** Las 14 pantallas alcanzables se renderizan de verdad en tests (`BarriosSinCrashTest` + `TodasLasPantallasSinCrashTest`), y los ocho mecanismos de barrio se prueban tocando la interfaz real hasta la respuesta correcta e incorrecta (`MecanicasDeBarrioTest`). Lo que esto no prueba: flujos de navegación completos entre pantallas, insignias específicas ganándose en el momento exacto, ni cada botón secundario (por ejemplo "Quitar la última moneda"). Es cobertura real del camino principal de cada mecánica, no una garantía exhaustiva.
 
 **Selección de avatar por debajo de 120 dp.** Los ocho círculos del primer arranque, en filas de cuatro, quedan por debajo del objetivo táctil grande en pantallas angostas (siguen por encima del mínimo de 48 dp). Es una pantalla de configuración única, no la mecánica repetida del juego.
 
@@ -147,7 +161,7 @@ Nada de esto afecta la regla central: **las ocho mecánicas son reales**. En nin
 **Técnica**
 - [x] Versiones fijas y verificadas
 - [x] `domain/` se prueba sin UI · Room real · sin SQL en Composables
-- [x] 91 tests, todos pasan
+- [x] 113 tests, todos pasan
 - [x] Sin permiso `INTERNET`, funciona en modo avión
 - [x] Objetivos táctiles de 120 dp en la mecánica de juego
 - [x] Todas las pantallas hacen scroll
