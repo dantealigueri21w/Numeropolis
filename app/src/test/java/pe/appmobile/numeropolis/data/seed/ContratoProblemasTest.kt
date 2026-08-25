@@ -233,6 +233,26 @@ class ContratoProblemasTest {
     }
 
     @Test
+    fun `cada reparto pedido en El Almacen se puede hacer sin que sobre ninguna caja`() {
+        SemillaProblemas.problemas.filter { it.barrioId == "almacen" }.forEach { problema ->
+            val d = CodecParametros.decodificar(problema.parametros)
+            val total = d.int("total")
+            val grupos = d.int("grupos")
+            val esperado = CodecParametros.decodificar(problema.respuesta).int("resultado")
+
+            val reparto = MotorProporciones.repartirSinSobrante(total, grupos)
+
+            assertTrue(
+                "El problema '${problema.enunciado}' reparte $total cajas entre $grupos camiones, " +
+                    "que MotorProporciones.repartirSinSobrante no puede hacer sin que sobre ninguna: " +
+                    "el nino nunca podria terminar el reparto tocando cajas",
+                reparto != null
+            )
+            assertEquals(esperado, reparto?.first())
+        }
+    }
+
+    @Test
     fun `cada barrio de la semilla tiene su vecino, para que el album se pueda completar`() {
         val barriosConProblemas = SemillaProblemas.problemas.map { it.barrioId }.toSet()
         val barriosConVecino = SemillaVecinos.vecinos.map { it.barrioId }.toSet()

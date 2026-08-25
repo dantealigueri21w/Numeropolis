@@ -19,13 +19,13 @@ Compilación verificada con evidencia real. Nada de lo que sigue está inventado
 
 ### `./gradlew clean testDebugUnitTest`
 ```
-BUILD SUCCESSFUL — 124 tests, 0 fallos, 0 errores
+BUILD SUCCESSFUL — 125 tests, 0 fallos, 0 errores
 ```
 
 | Suite | Tests |
 |---|---|
 | NumeropolisRepositoryTest (Room en memoria) | 21 |
-| ContratoProblemasTest | 11 |
+| ContratoProblemasTest | 12 |
 | BarriosSinCrashTest (Compose + Robolectric) | 2 |
 | TodasLasPantallasSinCrashTest (Compose + Robolectric) | 12 |
 | MecanicasDeBarrioTest (Compose + Robolectric, interacción real) | 10 |
@@ -53,8 +53,8 @@ BUILD SUCCESSFUL
 | Dato | Valor |
 |---|---|
 | Archivo | `app/build/outputs/apk/debug/app-debug.apk` |
-| Tamaño | ~25 MB (25 426 735 bytes) |
-| SHA-256 | `4b1fa72c61f04e93b0766751a8e626c78daacdef640d5b72499a83b3336efe36` |
+| Tamaño | ~25 MB (25 422 303 bytes) |
+| SHA-256 | `25dea61330b7013d5d139b8091204bf781f9b1c9ecd8e30c0663ecbab5b7f27c` |
 | Firma | `apksigner` → válida, V2, `CN=Android Debug` (llave por defecto, sin datos personales) |
 | `applicationId` | `pe.appmobile.numeropolis` |
 | `versionName` / `versionCode` | `1.0.0` / `1` |
@@ -143,7 +143,9 @@ Dos quejas del cliente sobre la versión anterior: el arte se sentía plano y po
 
 **El bug real: `validarAjuste` con margen del 5%.** `MotorProporciones.validarAjuste` aceptaba cualquier respuesta dentro de un 5% de la esperada — el test que existía antes de esta pasada literalmente afirmaba que `1.52` debía aceptarse como si fuera `1.5`. Ahora exige igualdad exacta (`< 1e-9`, solo para ruido de punto flotante, no como margen pedagógico). Un problema sembrado de La Panadería pedía `2,88` desde una base de `1,2` kg, un valor que el contador de ±0,25 de la pantalla nunca puede alcanzar exacto (`(2,88-1,2)/0,25 = 6,72`, no entero); se corrigió a `1,25 kg → 3,0` (7 pasos exactos). Los tests que reemplazan al viejo test de "tolerancia" fueron revisados dos veces: la primera versión afirmaba ruido de punto flotante donde no lo hay (`0,25` es potencia de dos exacta en binario) y comparaba la alcanzabilidad contra un margen más laxo que el propio validador — se corrigieron para atarlos a la fórmula real de `PanaderiaScreen.kt` y al validador real, no a un proxy. De paso se extendió la misma prueba de alcanzabilidad a La Obra (perímetros, siempre pares) y El Mercado (vueltos, siempre múltiplos de 10 céntimos): ningún problema sembrado actual falla, pero ahora un problema futuro mal calculado en esos dos barrios también se detectaría antes de llegar al niño.
 
-**Verificación de esta pasada:** 124 tests (arriba en la tabla), lint sin errores, `assembleDebug` correcto, sin menciones de herramientas de IA en ningún archivo versionado.
+**Una revisión final sobre toda la rama** (no tarea por tarea, el conjunto completo) encontró que El Almacén se había quedado sin la misma protección: su reparto round-robin solo llega a "correcto" si `total % grupos == 0`, la misma clase de restricción que ya se blindó en Panadería, Obra y Mercado — y `MotorProporciones.repartirSinSobrante`, la función que resuelve justamente esto, ya existía y ya tenía su propio test, simplemente nadie la había conectado al contrato de la semilla. Se agregó el test que faltaba; los 6 problemas sembrados de Almacén ya eran alcanzables, así que no había bug activo, pero ahora los cuatro barrios con mecanismo de pasos discretos quedan igual de protegidos.
+
+**Verificación de esta pasada:** 125 tests (arriba en la tabla), lint sin errores, `assembleDebug` correcto, sin menciones de herramientas de IA en ningún archivo versionado.
 
 **Fuera de alcance, a propósito.** Tres barrios nuevos (Colegio/fracciones, Estación del Tiempo/números negativos, Posta de Salud/medidas) tienen su arte generado y copiado (19 archivos: 3 fondos, 3 iconos, 3 insignias, 6 vecinos, 4 objetos) pero ningún problema sembrado, motor ni pantalla — quedan listos para un plan futuro que los conecte. `lintDebug` los marca como "recurso no usado", correctamente: todavía no lo son. Tampoco entró en esta pasada el mapa con calles de la ciudad ni la animación del avatar — ambos quedaron en el diseño conversado con el cliente, pendientes de su propio plan.
 
@@ -182,7 +184,7 @@ Nada de esto afecta la regla central: **las ocho mecánicas son reales**. En nin
 **Técnica**
 - [x] Versiones fijas y verificadas
 - [x] `domain/` se prueba sin UI · Room real · sin SQL en Composables
-- [x] 124 tests, todos pasan
+- [x] 125 tests, todos pasan
 - [x] Sin permiso `INTERNET`, funciona en modo avión
 - [x] Objetivos táctiles de 120 dp en la mecánica de juego
 - [x] Todas las pantallas hacen scroll
