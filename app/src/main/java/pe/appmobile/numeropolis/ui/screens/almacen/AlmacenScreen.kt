@@ -100,13 +100,17 @@ private fun ConstructorDeReparto(problema: ProblemaEntity, onEnviar: (Boolean) -
                             siguienteCamion = (siguienteCamion + 1) % grupos
                         },
                         color = Color.Transparent,
-                        modifier = Modifier.weight(1f).aspectRatio(1f).padding(4.dp).semantics { contentDescription = "Caja: enviar al camión ${siguienteCamion + 1}" }
+                        modifier = Modifier.weight(1f).aspectRatio(1f).semantics { contentDescription = "Caja: enviar al camión ${siguienteCamion + 1}" }
                     ) {
+                        // El padding va en la imagen, no en el Surface: si encogiera el
+                        // Surface (que es el área táctil), la caja quedaba en 46.5dp,
+                        // por debajo del mínimo de 48dp recomendado para Android — más
+                        // grave todavía en una app para niños de 8 a 12 años.
                         Image(
                             painter = painterCaja,
                             contentDescription = null,
                             contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier.fillMaxSize().padding(4.dp)
                         )
                     }
                 }
