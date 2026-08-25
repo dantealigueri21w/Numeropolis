@@ -54,15 +54,15 @@ object Arte {
     @DrawableRes
     fun insignia(insigniaId: String): Int = when (insigniaId) {
         "primer_vecino" -> R.drawable.insignia_bienvenida
-        "vuelto_exacto" -> R.drawable.insignia_mercado
-        "buen_ojo" -> R.drawable.insignia_observador
-        "manos_de_masa" -> R.drawable.insignia_panaderia
-        "a_plomo" -> R.drawable.insignia_obra
-        "puntual" -> R.drawable.insignia_paradero
-        "corazonada" -> R.drawable.insignia_feria
-        "bien_repartido" -> R.drawable.insignia_almacen
-        "simetria" -> R.drawable.insignia_plaza
-        else -> R.drawable.insignia_radio
+        "vuelto_exacto" -> R.drawable.insignia_vuelto_exacto
+        "buen_ojo" -> R.drawable.insignia_buen_ojo
+        "manos_de_masa" -> R.drawable.insignia_manos_de_masa
+        "a_plomo" -> R.drawable.insignia_a_plomo
+        "puntual" -> R.drawable.insignia_puntual
+        "corazonada" -> R.drawable.insignia_corazonada
+        "bien_repartido" -> R.drawable.insignia_bien_repartido
+        "simetria" -> R.drawable.insignia_simetria
+        else -> R.drawable.insignia_voz_de_la_ciudad
     }
 
     @DrawableRes
@@ -86,13 +86,42 @@ object Arte {
 
     @DrawableRes
     fun avatar(avatarId: Int): Int = when (avatarId) {
-        0 -> R.drawable.avatar_constructor
-        1 -> R.drawable.avatar_comerciante
-        2 -> R.drawable.avatar_curioso
-        3 -> R.drawable.avatar_explorador
-        4 -> R.drawable.avatar_panadero
-        5 -> R.drawable.avatar_chofer
-        6 -> R.drawable.avatar_feriante
-        else -> R.drawable.avatar_locutor
+        0 -> R.drawable.avatar_01
+        1 -> R.drawable.avatar_02
+        2 -> R.drawable.avatar_03
+        3 -> R.drawable.avatar_04
+        4 -> R.drawable.avatar_05
+        5 -> R.drawable.avatar_06
+        6 -> R.drawable.avatar_07
+        7 -> R.drawable.avatar_08
+        8 -> R.drawable.avatar_09
+        9 -> R.drawable.avatar_10
+        10 -> R.drawable.avatar_11
+        11 -> R.drawable.avatar_12
+        12 -> R.drawable.avatar_13
+        13 -> R.drawable.avatar_14
+        14 -> R.drawable.avatar_15
+        15 -> R.drawable.avatar_16
+        16 -> R.drawable.avatar_17
+        17 -> R.drawable.avatar_18
+        18 -> R.drawable.avatar_19
+        19 -> R.drawable.avatar_20
+        20 -> R.drawable.avatar_21
+        21 -> R.drawable.avatar_22
+        22 -> R.drawable.avatar_23
+        else -> R.drawable.avatar_24
     }
+
+    @DrawableRes
+    val objetoCaja = R.drawable.objeto_caja_almacen
+
+    /**
+     * Las baldosas de La Plaza distinguen el patrón ya dado de la baldosa que
+     * el niño está construyendo — antes eran dos colores planos de Compose
+     * (naranja para el patrón, verde para la respuesta); esto conserva esa
+     * misma señal con ilustraciones reales. No cicla por posición: el color
+     * es intencional, no decorativo.
+     */
+    @DrawableRes val objetoBaldosaPatron = R.drawable.objeto_baldosa_naranja
+    @DrawableRes val objetoBaldosaRespuesta = R.drawable.objeto_baldosa_verde
 }
