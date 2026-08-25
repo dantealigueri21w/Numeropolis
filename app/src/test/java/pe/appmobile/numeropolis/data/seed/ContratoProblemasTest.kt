@@ -1,8 +1,12 @@
 package pe.appmobile.numeropolis.data.seed
 
 import pe.appmobile.numeropolis.data.local.CodecParametros
-import pe.appmobile.numeropolis.data.local.CodecParametros.decodificar
 import pe.appmobile.numeropolis.data.local.CodecParametros.double
+import pe.appmobile.numeropolis.data.local.CodecParametros.int
+import pe.appmobile.numeropolis.data.local.CodecParametros.texto
+import pe.appmobile.numeropolis.domain.engine.MotorGeometria
+import pe.appmobile.numeropolis.domain.engine.MotorMonedas
+import pe.appmobile.numeropolis.domain.engine.MotorProporciones
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -161,17 +165,69 @@ class ContratoProblemasTest {
     }
 
     @Test
-    fun `cada problema de Panaderia es alcanzable con pasos de 0,25 desde su base`() {
+    fun `cada problema de Panaderia es alcanzable con pasos de 0,25 desde su base, dentro del rango que el nino puede mover`() {
         SemillaProblemas.problemas.filter { it.barrioId == "panaderia" }.forEach { problema ->
-            val base = decodificar(problema.parametros).double("cantidadBase")
-            val esperado = decodificar(problema.respuesta).double("cantidad")
-            val pasos = (esperado - base) / 0.25
-            val pasosRedondeados = Math.round(pasos)
-            val error = kotlin.math.abs(pasos - pasosRedondeados)
+            val base = CodecParametros.decodificar(problema.parametros).double("cantidadBase")
+            val esperado = CodecParametros.decodificar(problema.respuesta).double("cantidad")
+
+            // Mejor propuesta posible con el contador de +/- 0.25: el mismo
+            // calculo que hace PanaderiaScreen.kt (val propuesta = base + pasos * 0.25),
+            // no un proxy sobre el conteo de pasos.
+            val pasos = Math.round((esperado - base) / 0.25)
+            val propuesta = base + pasos * 0.25
+
             assertTrue(
-                "El problema '${problema.enunciado}' pide $esperado desde una base de $base, " +
-                    "que no es alcanzable con pasos de 0.25 (pasos calculados: $pasos)",
-                error < 0.001
+                "El problema '${problema.enunciado}' pide $esperado desde una base de $base: " +
+                    "la mejor propuesta alcanzable con pasos de 0.25 es $propuesta, y " +
+                    "MotorProporciones.validarAjuste no la acepta como igual a $esperado",
+                MotorProporciones.validarAjuste(propuesta, esperado)
+            )
+            assertTrue(
+                "El problema '${problema.enunciado}' necesita $pasos pasos de 0.25, pero " +
+                    "PanaderiaScreen solo deja bajar el contador hasta -20",
+                pasos >= -20
+            )
+        }
+    }
+
+    @Test
+    fun `cada perimetro pedido en La Obra es alcanzable con un rectangulo de lados enteros`() {
+        SemillaProblemas.problemas.filter { it.barrioId == "obra" }
+            .filter { CodecParametros.decodificar(it.parametros).texto("tipo") == "perimetro" }
+            .forEach { problema ->
+                val valorObjetivo = CodecParametros.decodificar(problema.respuesta).int("valor")
+
+                // Candidato mas simple: largo = 1 (el minimo con el que arranca
+                // ObraScreen) y ancho ajustado para intentar llegar al perimetro
+                // pedido. calcularPerimetro = 2 * (largo + ancho) siempre da par,
+                // asi que cualquier valorObjetivo impar es inalcanzable de raiz.
+                val anchoCandidato = valorObjetivo / 2 - 1
+                val alcanzable = anchoCandidato >= 1 &&
+                    MotorGeometria.cumpleMedidaObjetivo(
+                        largoColocado = 1,
+                        anchoColocado = anchoCandidato,
+                        perimetroObjetivo = valorObjetivo
+                    )
+
+                assertTrue(
+                    "El problema '${problema.enunciado}' pide un perimetro de $valorObjetivo, pero " +
+                        "ningun rectangulo de lados enteros >= 1 (via MotorGeometria.cumpleMedidaObjetivo) " +
+                        "lo alcanza: no seria alcanzable en ObraScreen",
+                    alcanzable
+                )
+            }
+    }
+
+    @Test
+    fun `cada vuelto pedido en El Mercado se puede formar con las denominaciones reales de moneda`() {
+        SemillaProblemas.problemas.filter { it.barrioId == "mercado" }.forEach { problema ->
+            val vuelto = CodecParametros.decodificar(problema.respuesta).int("vuelto")
+            val formable = MotorMonedas.descomponerEnMonedas(vuelto) != null
+            assertTrue(
+                "El problema '${problema.enunciado}' pide un vuelto de $vuelto centimos que " +
+                    "MotorMonedas.descomponerEnMonedas no puede formar con las denominaciones reales " +
+                    "(todas multiplos de 10 centimos): el nino nunca podria armarlo tocando monedas",
+                formable
             )
         }
     }

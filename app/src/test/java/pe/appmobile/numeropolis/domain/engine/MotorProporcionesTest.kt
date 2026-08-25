@@ -47,12 +47,29 @@ class MotorProporcionesTest {
     }
 
     @Test
-    fun `validarAjuste tolera solo el ruido de punto flotante, no una respuesta distinta`() {
-        // 1.25 + 7 pasos de 0.25 = 3.0, pero la suma en punto flotante puede
-        // no dar exactamente 3.0 por representacion binaria.
-        var propuesta = 1.25
-        repeat(7) { propuesta += 0.25 }
+    fun `validarAjuste acepta la propuesta calculada como en produccion (base + pasos por 0,25)`() {
+        // PanaderiaScreen.kt calcula la propuesta de una sola vez, no por
+        // acumulacion sucesiva: val propuesta = base + (pasos * 0.25).
+        // Para bases multiplo de 0.25 (como las que siembra SemillaProblemas)
+        // esto da un resultado exacto en binario, sin ruido real — este test
+        // ata validarAjuste a esa formula real, no a un bucle de sumas que
+        // produccion nunca ejecuta.
+        val base = 1.25
+        val pasos = 7
+        val propuesta = base + (pasos * 0.25)
         assertTrue(MotorProporciones.validarAjuste(cantidadPropuesta = propuesta, cantidadEsperada = 3.0))
+    }
+
+    @Test
+    fun `validarAjuste absorbe ruido generico de punto flotante, un seguro defensivo y no una necesidad de hoy`() {
+        // 0.1 + 0.2 no da exactamente 0.3 en IEEE754 binario (ejemplo clasico
+        // de ruido de punto flotante, a diferencia de los pasos de 0.25 de
+        // Panaderia, que SI son exactos). Esto prueba que el epsilon de
+        // validarAjuste realmente absorbe imprecision binaria cuando la hay,
+        // por si en el futuro los pasos u otra cantidad esperada dejan de
+        // ser potencias de dos limpias.
+        val propuesta = 0.1 + 0.2
+        assertTrue(MotorProporciones.validarAjuste(cantidadPropuesta = propuesta, cantidadEsperada = 0.3))
     }
 
     @Test

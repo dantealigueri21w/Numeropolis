@@ -25,8 +25,12 @@ object MotorProporciones {
      *
      * Antes aceptaba cualquier valor dentro de un 5% — eso significaba que
      * una respuesta incorrecta podía marcarse como correcta. El margen aquí
-     * (1e-9) no es pedagógico: solo absorbe el ruido de representación
-     * binaria de los `Double`, no una diferencia real.
+     * (1e-9) no es pedagógico ni una necesidad demostrada hoy: los pasos de
+     * 0.25 que usa La Panadería son potencias de dos exactas en binario, así
+     * que `base + pasos * 0.25` nunca tiene ruido real de punto flotante para
+     * los datos actuales. El epsilon es un seguro defensivo por si en el
+     * futuro el paso deja de ser una potencia de dos limpia, o la cantidad
+     * esperada se deriva por una división que sí puede dejar residuo binario.
      */
     fun validarAjuste(cantidadPropuesta: Double, cantidadEsperada: Double): Boolean {
         return abs(cantidadPropuesta - cantidadEsperada) < 1e-9
