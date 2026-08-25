@@ -1,9 +1,13 @@
 package pe.appmobile.numeropolis.ui.screens.plaza
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
@@ -16,7 +20,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -26,9 +33,8 @@ import pe.appmobile.numeropolis.data.local.entity.ProblemaEntity
 import pe.appmobile.numeropolis.domain.model.Insignia
 import pe.appmobile.numeropolis.ui.components.BotonGrande
 import pe.appmobile.numeropolis.ui.components.PantallaBarrio
+import pe.appmobile.numeropolis.ui.theme.Arte
 import pe.appmobile.numeropolis.ui.theme.AzulProfundo
-import pe.appmobile.numeropolis.ui.theme.NaranjaTerracota
-import pe.appmobile.numeropolis.ui.theme.VerdeAzulado
 
 /** El niño mueve un contador hasta colocar la baldosa que continúa el patrón. */
 @Composable
@@ -58,6 +64,8 @@ private fun ConstructorDePatron(problema: ProblemaEntity, onEnviar: (Boolean) ->
     val esperado = decodificar(problema.respuesta).texto("resultado").toInt()
 
     var propuesta by remember(problema.id) { mutableStateOf(secuencia.last()) }
+    val painterPatron = painterResource(Arte.objetoBaldosaPatron)
+    val painterRespuesta = painterResource(Arte.objetoBaldosaRespuesta)
 
     Column {
         Text(
@@ -68,9 +76,9 @@ private fun ConstructorDePatron(problema: ProblemaEntity, onEnviar: (Boolean) ->
 
         Row(modifier = Modifier.padding(vertical = 16.dp)) {
             secuencia.forEach { numero ->
-                Baldosa(texto = "$numero", color = NaranjaTerracota)
+                Baldosa(texto = "$numero", painter = painterPatron)
             }
-            Baldosa(texto = "$propuesta", color = VerdeAzulado)
+            Baldosa(texto = "$propuesta", painter = painterRespuesta)
         }
 
         Row {
@@ -91,11 +99,17 @@ private fun ConstructorDePatron(problema: ProblemaEntity, onEnviar: (Boolean) ->
 }
 
 @Composable
-private fun Baldosa(texto: String, color: androidx.compose.ui.graphics.Color) {
-    androidx.compose.material3.Surface(
-        color = color,
-        modifier = Modifier.padding(4.dp)
+private fun Baldosa(texto: String, painter: androidx.compose.ui.graphics.painter.Painter) {
+    Box(
+        modifier = Modifier.padding(4.dp).size(56.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Text(texto, modifier = Modifier.padding(16.dp), color = AzulProfundo, style = MaterialTheme.typography.titleLarge)
+        Image(
+            painter = painter,
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.fillMaxSize()
+        )
+        Text(texto, color = AzulProfundo, style = MaterialTheme.typography.titleLarge)
     }
 }
