@@ -1,5 +1,6 @@
 package pe.appmobile.numeropolis.ui.screens.almacen
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -22,6 +24,7 @@ import pe.appmobile.numeropolis.data.local.entity.ProblemaEntity
 import pe.appmobile.numeropolis.domain.model.Insignia
 import pe.appmobile.numeropolis.ui.components.BotonGrande
 import pe.appmobile.numeropolis.ui.components.PantallaBarrio
+import pe.appmobile.numeropolis.ui.theme.Arte
 import pe.appmobile.numeropolis.ui.theme.AzulProfundo
 import pe.appmobile.numeropolis.ui.theme.NaranjaTerracota
 import pe.appmobile.numeropolis.ui.theme.VerdeAzulado
@@ -91,10 +94,14 @@ private fun ConstructorDeReparto(problema: ProblemaEntity, onEnviar: (Boolean) -
                             cajasAsignadas = nuevas
                             siguienteCamion = (siguienteCamion + 1) % grupos
                         },
-                        color = NaranjaTerracota,
+                        color = androidx.compose.ui.graphics.Color.Transparent,
                         modifier = Modifier.padding(4.dp).semantics { contentDescription = "Caja: enviar al camión ${siguienteCamion + 1}" }
                     ) {
-                        Text("📦", modifier = Modifier.padding(8.dp))
+                        Image(
+                            painter = painterResource(Arte.objetoCaja),
+                            contentDescription = null,
+                            modifier = Modifier.padding(4.dp)
+                        )
                     }
                 }
             }
