@@ -2,7 +2,7 @@
 
 Compilación verificada con evidencia real. Nada de lo que sigue está inventado.
 
-**Fecha:** 24/08/2026
+**Fecha:** 25/08/2026
 **Entorno:** Windows · Gradle 9.3.1 · AGP 9.1.1 · Kotlin 2.4.0 · JDK 21 embebido compilando bytecode Java 17.
 
 > **Sobre el APK y su SHA-256:** todo lo de este reporte salió de una compilación
@@ -17,23 +17,25 @@ Compilación verificada con evidencia real. Nada de lo que sigue está inventado
 
 ## Resultados
 
-### `./gradlew testDebugUnitTest`
+### `./gradlew clean testDebugUnitTest`
 ```
-BUILD SUCCESSFUL — 113 tests, 0 fallos, 0 errores
+BUILD SUCCESSFUL — 124 tests, 0 fallos, 0 errores
 ```
 
 | Suite | Tests |
 |---|---|
 | NumeropolisRepositoryTest (Room en memoria) | 21 |
-| ContratoProblemasTest | 8 |
+| ContratoProblemasTest | 11 |
 | BarriosSinCrashTest (Compose + Robolectric) | 2 |
 | TodasLasPantallasSinCrashTest (Compose + Robolectric) | 12 |
 | MecanicasDeBarrioTest (Compose + Robolectric, interacción real) | 10 |
+| AvataresTest | 3 |
+| ArteTest | 2 |
 | MotorMonedasTest | 12 |
 | MotorProgresoTest | 12 |
 | MotorGeometriaTest | 9 |
 | MotorTiempoTest | 7 |
-| MotorProporcionesTest | 8 |
+| MotorProporcionesTest | 11 |
 | MotorProbabilidadTest | 6 |
 | MotorEstadisticaTest | 6 |
 
@@ -41,6 +43,7 @@ BUILD SUCCESSFUL — 113 tests, 0 fallos, 0 errores
 ```
 BUILD SUCCESSFUL — 0 errores
 ```
+29 warnings, sin bloquear: 21 son recursos "no usados todavía" (los assets de los 3 barrios futuros — Colegio, Estación del Tiempo, Posta de Salud — que este plan copió pero no conecta a código a propósito) y el resto son avisos estándar de versión de dependencias.
 
 ### `./gradlew assembleDebug`
 ```
@@ -50,8 +53,8 @@ BUILD SUCCESSFUL
 | Dato | Valor |
 |---|---|
 | Archivo | `app/build/outputs/apk/debug/app-debug.apk` |
-| Tamaño | ~24 MB |
-| SHA-256 | `485047ee8633b8d0510e529db0af769cd0b4cd03980e5443a76c870e7695b8a0` |
+| Tamaño | ~25 MB (25 426 735 bytes) |
+| SHA-256 | `4b1fa72c61f04e93b0766751a8e626c78daacdef640d5b72499a83b3336efe36` |
 | Firma | `apksigner` → válida, V2, `CN=Android Debug` (llave por defecto, sin datos personales) |
 | `applicationId` | `pe.appmobile.numeropolis` |
 | `versionName` / `versionCode` | `1.0.0` / `1` |
@@ -128,9 +131,27 @@ Escribir estas pruebas destapó dos comportamientos del arnés de pruebas que co
 
 ---
 
+## Sexta pasada: arte v2 y matemática exacta
+
+Dos quejas del cliente sobre la versión anterior: el arte se sentía plano y poco variado (pocos avatares, formas de Compose sin ilustrar en vez de objetos reales), y algunos cálculos aceptaban una respuesta "cercana" en vez de exacta — inaceptable en una app que enseña matemática. Esta pasada resolvió ambas, en siete tareas sobre la rama `arte-v2-y-matematica-exacta`.
+
+**Arte.** Se generaron y reprocesaron 98 ilustraciones nuevas con más detalle (sombra y luz direccional, en vez del estilo plano anterior) y se remapeó `Arte.kt`, el único punto de traducción id→recurso del proyecto. Dos defectos reales aparecieron en la revisión y se corrigieron antes de integrar: los 12 fondos de pantalla completa se habían escalado por debajo de la resolución real del teléfono (quedaban borrosos) y se reprocesaron a 1080 px de ancho; y los 24 avatares nuevos traían una franja del personaje vecino de la cuadrícula pegada al recortar (bleed), visible en 18 de los 24 — se recortaron de nuevo aislando cada personaje por componentes conexos antes de integrar.
+
+**Avatares, de 8 a 24.** `Avatares.kt` pasó de 8 a 24 opciones, todas ilustradas como niños (antes, algunos avatares tenían apariencia de adulto). `ArteTest` (nuevo) verifica que cada avatar e insignia tenga su propia ilustración — un id sin mapear en el `else` de `Arte.kt` ya no se nota solo mirando la pantalla.
+
+**Objetos ilustrados en vez de formas planas.** La caja de El Almacén y las baldosas de La Plaza, antes un emoji y rectángulos de color de Compose, ahora son ilustraciones reales. Dos detalles de accesibilidad aparecieron en revisión y se corrigieron: el objetivo táctil de la caja bajaba a 46,5 dp (por debajo del mínimo de 48 dp de Android) porque el margen entre cajas vivía dentro del área clickeable; y el número sobre la baldosa de respuesta (verde) bajaba a 2,91:1 de contraste (por debajo del mínimo de 3:1 para texto grande) con el color fijo que se usaba para las dos baldosas. Las baldosas de patrón y de respuesta conservan la distinción de color que tenían antes (naranja/verde), ahora como ilustración en vez de `Surface` plano — sigue siendo la señal de "esta es tu respuesta", no un cambio decorativo.
+
+**El bug real: `validarAjuste` con margen del 5%.** `MotorProporciones.validarAjuste` aceptaba cualquier respuesta dentro de un 5% de la esperada — el test que existía antes de esta pasada literalmente afirmaba que `1.52` debía aceptarse como si fuera `1.5`. Ahora exige igualdad exacta (`< 1e-9`, solo para ruido de punto flotante, no como margen pedagógico). Un problema sembrado de La Panadería pedía `2,88` desde una base de `1,2` kg, un valor que el contador de ±0,25 de la pantalla nunca puede alcanzar exacto (`(2,88-1,2)/0,25 = 6,72`, no entero); se corrigió a `1,25 kg → 3,0` (7 pasos exactos). Los tests que reemplazan al viejo test de "tolerancia" fueron revisados dos veces: la primera versión afirmaba ruido de punto flotante donde no lo hay (`0,25` es potencia de dos exacta en binario) y comparaba la alcanzabilidad contra un margen más laxo que el propio validador — se corrigieron para atarlos a la fórmula real de `PanaderiaScreen.kt` y al validador real, no a un proxy. De paso se extendió la misma prueba de alcanzabilidad a La Obra (perímetros, siempre pares) y El Mercado (vueltos, siempre múltiplos de 10 céntimos): ningún problema sembrado actual falla, pero ahora un problema futuro mal calculado en esos dos barrios también se detectaría antes de llegar al niño.
+
+**Verificación de esta pasada:** 124 tests (arriba en la tabla), lint sin errores, `assembleDebug` correcto, sin menciones de herramientas de IA en ningún archivo versionado.
+
+**Fuera de alcance, a propósito.** Tres barrios nuevos (Colegio/fracciones, Estación del Tiempo/números negativos, Posta de Salud/medidas) tienen su arte generado y copiado (19 archivos: 3 fondos, 3 iconos, 3 insignias, 6 vecinos, 4 objetos) pero ningún problema sembrado, motor ni pantalla — quedan listos para un plan futuro que los conecte. `lintDebug` los marca como "recurso no usado", correctamente: todavía no lo son. Tampoco entró en esta pasada el mapa con calles de la ciudad ni la animación del avatar — ambos quedaron en el diseño conversado con el cliente, pendientes de su propio plan.
+
+---
+
 ## Qué sigue simplificado — dicho, no escondido
 
-**El arte ya está integrado.** Las 59 ilustraciones viajan dentro del APK: las 8 poses del personaje guía, los 8 escenarios de barrio, los 8 iconos, las 10 insignias, los 15 vecinos, los 8 avatares, la portada y el icono del lanzador. Lo que sigue dibujándose con Compose Canvas es solo lo que depende de datos vivos —la silueta de progreso de la ciudad, la ruleta con sus sectores reales, las barras del boletín, la cuadrícula de ladrillos—, tal como pide la sección 4: nunca una imagen fija donde deba haber un dato real.
+**El arte ya está integrado, en su segunda versión.** 75 ilustraciones en uso viajan dentro del APK: las 8 poses del personaje guía, los 8 escenarios de barrio, los 8 iconos, las 10 insignias, los 15 vecinos, los 24 avatares (todos niños), la portada y el icono del lanzador — más 19 ilustraciones adicionales de los 3 barrios futuros, copiadas pero aún sin conectar a ninguna pantalla. Lo que sigue dibujándose con Compose Canvas es solo lo que depende de datos vivos —la silueta de progreso de la ciudad, la ruleta con sus sectores reales, las barras del boletín, la cuadrícula de ladrillos—, tal como pide la sección 4: nunca una imagen fija donde deba haber un dato real.
 
 **Sin sonido.** Hay vibración, pero no efectos de audio. El interruptor de sonido en Ajustes existe y guarda su estado en memoria, pero todavía no hay nada conectado detrás. Es una función pendiente completa, no una a medias.
 
@@ -138,7 +159,7 @@ Escribir estas pruebas destapó dos comportamientos del arnés de pruebas que co
 
 **Cobertura de interfaz real, con un límite honesto.** Las 14 pantallas alcanzables se renderizan de verdad en tests (`BarriosSinCrashTest` + `TodasLasPantallasSinCrashTest`), y los ocho mecanismos de barrio se prueban tocando la interfaz real hasta la respuesta correcta e incorrecta (`MecanicasDeBarrioTest`). Lo que esto no prueba: flujos de navegación completos entre pantallas, insignias específicas ganándose en el momento exacto, ni cada botón secundario (por ejemplo "Quitar la última moneda"). Es cobertura real del camino principal de cada mecánica, no una garantía exhaustiva.
 
-**Selección de avatar por debajo de 120 dp.** Los ocho círculos del primer arranque, en filas de cuatro, quedan por debajo del objetivo táctil grande en pantallas angostas (siguen por encima del mínimo de 48 dp). Es una pantalla de configuración única, no la mecánica repetida del juego.
+**Selección de avatar por debajo de 120 dp.** Los veinticuatro círculos del primer arranque, en filas de cuatro, quedan por debajo del objetivo táctil grande en pantallas angostas (siguen por encima del mínimo de 48 dp). Es una pantalla de configuración única, no la mecánica repetida del juego.
 
 Nada de esto afecta la regla central: **las ocho mecánicas son reales**. En ningún barrio se elige entre opciones — se arman monedas, se ajustan recetas, se levantan muros, se mueven manecillas, se predice y se gira, se reparten cajas, se completan patrones y se reconstruye un boletín con datos propios.
 
@@ -155,13 +176,13 @@ Nada de esto afecta la regla central: **las ocho mecánicas son reales**. En nin
 
 **Contenido**
 - [x] 48 retos, 15 vecinos, 10 insignias, 30 frases — completo
-- [x] 59 ilustraciones integradas, por encima del mínimo de la sección 4
+- [x] 75 ilustraciones integradas (v2), por encima del mínimo de la sección 4
 - [x] Español natural con contexto ayacuchano real
 
 **Técnica**
 - [x] Versiones fijas y verificadas
 - [x] `domain/` se prueba sin UI · Room real · sin SQL en Composables
-- [x] 113 tests, todos pasan
+- [x] 124 tests, todos pasan
 - [x] Sin permiso `INTERNET`, funciona en modo avión
 - [x] Objetivos táctiles de 120 dp en la mecánica de juego
 - [x] Todas las pantallas hacen scroll
