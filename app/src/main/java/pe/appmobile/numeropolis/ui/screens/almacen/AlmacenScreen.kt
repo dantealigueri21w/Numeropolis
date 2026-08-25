@@ -3,6 +3,9 @@ package pe.appmobile.numeropolis.ui.screens.almacen
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -14,6 +17,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -26,7 +31,6 @@ import pe.appmobile.numeropolis.ui.components.BotonGrande
 import pe.appmobile.numeropolis.ui.components.PantallaBarrio
 import pe.appmobile.numeropolis.ui.theme.Arte
 import pe.appmobile.numeropolis.ui.theme.AzulProfundo
-import pe.appmobile.numeropolis.ui.theme.NaranjaTerracota
 import pe.appmobile.numeropolis.ui.theme.VerdeAzulado
 
 /** El niño toca cajas una por una para asignarlas a un camión, y ve el reparto crecer en vivo. */
@@ -61,6 +65,7 @@ private fun ConstructorDeReparto(problema: ProblemaEntity, onEnviar: (Boolean) -
     var cajasAsignadas by remember(problema.id) { mutableStateOf(IntArray(grupos)) }
     var siguienteCamion by remember(problema.id) { mutableStateOf(0) }
     val totalAsignado = cajasAsignadas.sum()
+    val painterCaja = painterResource(Arte.objetoCaja)
 
     Column {
         Text(
@@ -94,15 +99,19 @@ private fun ConstructorDeReparto(problema: ProblemaEntity, onEnviar: (Boolean) -
                             cajasAsignadas = nuevas
                             siguienteCamion = (siguienteCamion + 1) % grupos
                         },
-                        color = androidx.compose.ui.graphics.Color.Transparent,
-                        modifier = Modifier.padding(4.dp).semantics { contentDescription = "Caja: enviar al camión ${siguienteCamion + 1}" }
+                        color = Color.Transparent,
+                        modifier = Modifier.weight(1f).aspectRatio(1f).padding(4.dp).semantics { contentDescription = "Caja: enviar al camión ${siguienteCamion + 1}" }
                     ) {
                         Image(
-                            painter = painterResource(Arte.objetoCaja),
+                            painter = painterCaja,
                             contentDescription = null,
-                            modifier = Modifier.padding(4.dp)
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize()
                         )
                     }
+                }
+                repeat(6 - fila.size) {
+                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }
