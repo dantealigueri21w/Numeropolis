@@ -20,11 +20,16 @@ object MotorProporciones {
         return ingredientes.map { it.copy(cantidad = it.cantidad * factor) }
     }
 
-    /** ¿La cantidad que propuso el niño está dentro de la tolerancia de la esperada? */
-    fun validarAjuste(cantidadPropuesta: Double, cantidadEsperada: Double, tolerancia: Double = 0.05): Boolean {
-        if (cantidadEsperada == 0.0) return abs(cantidadPropuesta) <= tolerancia
-        val errorRelativo = abs(cantidadPropuesta - cantidadEsperada) / abs(cantidadEsperada)
-        return errorRelativo <= tolerancia
+    /**
+     * ¿La cantidad que propuso el niño es exactamente la esperada?
+     *
+     * Antes aceptaba cualquier valor dentro de un 5% — eso significaba que
+     * una respuesta incorrecta podía marcarse como correcta. El margen aquí
+     * (1e-9) no es pedagógico: solo absorbe el ruido de representación
+     * binaria de los `Double`, no una diferencia real.
+     */
+    fun validarAjuste(cantidadPropuesta: Double, cantidadEsperada: Double): Boolean {
+        return abs(cantidadPropuesta - cantidadEsperada) < 1e-9
     }
 
     /** Agrupa cajas en filas completas de [cajasPorFila]: (filas completas, cajas sobrantes). */

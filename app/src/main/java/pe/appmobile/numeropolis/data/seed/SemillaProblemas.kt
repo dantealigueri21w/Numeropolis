@@ -53,8 +53,8 @@ object SemillaProblemas {
             enunciado = "La receta usa 5 cucharadas de manteca para 4 personas. Hoy solo vienen 3 personas. ¿Cuántas cucharadas necesitas?",
             parametros = p("cantidadBase" to "5.0", "personasBase" to "4", "personasObjetivo" to "3"), respuesta = p("cantidad" to "3.75")),
         ProblemaEntity(barrioId = "panaderia", dificultad = "DIFICIL",
-            enunciado = "Se usan 1.2 kg de harina para 5 personas. Hoy vienen 12 personas. ¿Cuánta harina necesitas?",
-            parametros = p("cantidadBase" to "1.2", "personasBase" to "5", "personasObjetivo" to "12"), respuesta = p("cantidad" to "2.88")),
+            enunciado = "Se usan 1.25 kg de harina para 5 personas. Hoy vienen 12 personas. ¿Cuánta harina necesitas?",
+            parametros = p("cantidadBase" to "1.25", "personasBase" to "5", "personasObjetivo" to "12"), respuesta = p("cantidad" to "3.0")),
 
         // ---------- OBRA: perimetro/area ----------
         ProblemaEntity(barrioId = "obra", dificultad = "FACIL",

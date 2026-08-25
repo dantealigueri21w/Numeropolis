@@ -1,6 +1,8 @@
 package pe.appmobile.numeropolis.data.seed
 
 import pe.appmobile.numeropolis.data.local.CodecParametros
+import pe.appmobile.numeropolis.data.local.CodecParametros.decodificar
+import pe.appmobile.numeropolis.data.local.CodecParametros.double
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -154,6 +156,22 @@ class ContratoProblemasTest {
             assertTrue(
                 "Enunciado vacío en el barrio ${problema.barrioId}",
                 problema.enunciado.length > 15
+            )
+        }
+    }
+
+    @Test
+    fun `cada problema de Panaderia es alcanzable con pasos de 0,25 desde su base`() {
+        SemillaProblemas.problemas.filter { it.barrioId == "panaderia" }.forEach { problema ->
+            val base = decodificar(problema.parametros).double("cantidadBase")
+            val esperado = decodificar(problema.respuesta).double("cantidad")
+            val pasos = (esperado - base) / 0.25
+            val pasosRedondeados = Math.round(pasos)
+            val error = kotlin.math.abs(pasos - pasosRedondeados)
+            assertTrue(
+                "El problema '${problema.enunciado}' pide $esperado desde una base de $base, " +
+                    "que no es alcanzable con pasos de 0.25 (pasos calculados: $pasos)",
+                error < 0.001
             )
         }
     }

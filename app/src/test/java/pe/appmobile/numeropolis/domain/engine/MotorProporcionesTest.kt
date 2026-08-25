@@ -32,13 +32,27 @@ class MotorProporcionesTest {
     }
 
     @Test
-    fun `validarAjuste dentro de tolerancia es verdadero`() {
-        assertTrue(MotorProporciones.validarAjuste(cantidadPropuesta = 1.52, cantidadEsperada = 1.5))
+    fun `validarAjuste exacto es verdadero`() {
+        assertTrue(MotorProporciones.validarAjuste(cantidadPropuesta = 1.5, cantidadEsperada = 1.5))
     }
 
     @Test
-    fun `validarAjuste fuera de tolerancia es falso`() {
+    fun `validarAjuste con una pequeña diferencia real es falso`() {
+        assertFalse(MotorProporciones.validarAjuste(cantidadPropuesta = 1.52, cantidadEsperada = 1.5))
+    }
+
+    @Test
+    fun `validarAjuste lejos del valor esperado es falso`() {
         assertFalse(MotorProporciones.validarAjuste(cantidadPropuesta = 2.0, cantidadEsperada = 1.5))
+    }
+
+    @Test
+    fun `validarAjuste tolera solo el ruido de punto flotante, no una respuesta distinta`() {
+        // 1.25 + 7 pasos de 0.25 = 3.0, pero la suma en punto flotante puede
+        // no dar exactamente 3.0 por representacion binaria.
+        var propuesta = 1.25
+        repeat(7) { propuesta += 0.25 }
+        assertTrue(MotorProporciones.validarAjuste(cantidadPropuesta = propuesta, cantidadEsperada = 3.0))
     }
 
     @Test
