@@ -4,10 +4,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
@@ -22,6 +22,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -35,6 +37,7 @@ import pe.appmobile.numeropolis.ui.components.BotonGrande
 import pe.appmobile.numeropolis.ui.components.PantallaBarrio
 import pe.appmobile.numeropolis.ui.theme.Arte
 import pe.appmobile.numeropolis.ui.theme.AzulProfundo
+import pe.appmobile.numeropolis.ui.theme.CremaFondo
 
 /** El niño mueve un contador hasta colocar la baldosa que continúa el patrón. */
 @Composable
@@ -74,11 +77,21 @@ private fun ConstructorDePatron(problema: ProblemaEntity, onEnviar: (Boolean) ->
             color = AzulProfundo
         )
 
-        Row(modifier = Modifier.padding(vertical = 16.dp)) {
+        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
             secuencia.forEach { numero ->
-                Baldosa(texto = "$numero", painter = painterPatron)
+                Baldosa(
+                    texto = "$numero",
+                    painter = painterPatron,
+                    colorTexto = AzulProfundo,
+                    modifier = Modifier.weight(1f)
+                )
             }
-            Baldosa(texto = "$propuesta", painter = painterRespuesta)
+            Baldosa(
+                texto = "$propuesta",
+                painter = painterRespuesta,
+                colorTexto = CremaFondo,
+                modifier = Modifier.weight(1f)
+            )
         }
 
         Row {
@@ -99,9 +112,9 @@ private fun ConstructorDePatron(problema: ProblemaEntity, onEnviar: (Boolean) ->
 }
 
 @Composable
-private fun Baldosa(texto: String, painter: androidx.compose.ui.graphics.painter.Painter) {
+private fun Baldosa(texto: String, painter: Painter, colorTexto: Color, modifier: Modifier = Modifier) {
     Box(
-        modifier = Modifier.padding(4.dp).size(56.dp),
+        modifier = modifier.aspectRatio(1f).padding(4.dp),
         contentAlignment = Alignment.Center
     ) {
         Image(
@@ -110,6 +123,6 @@ private fun Baldosa(texto: String, painter: androidx.compose.ui.graphics.painter
             contentScale = ContentScale.Fit,
             modifier = Modifier.fillMaxSize()
         )
-        Text(texto, color = AzulProfundo, style = MaterialTheme.typography.titleLarge)
+        Text(texto, color = colorTexto, style = MaterialTheme.typography.titleLarge, maxLines = 1)
     }
 }
